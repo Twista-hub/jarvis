@@ -84,3 +84,17 @@ test("Fragen: Auslieferung, Übersicht, Sitemap und llms.txt", async () => {
   for (const f of FRAGEN) assert.ok(karte.includes(`<loc>https://crewtender.eu/fragen/${f.slug}</loc>`), f.slug);
   assert.match(LLMS("https://crewtender.eu"), /## Questions and answers \(German\)\n\n- \[Wie finde ich öffentliche Ausschreibungen für meine Firma\?\]\(https:\/\/crewtender\.eu\/fragen\/ausschreibungen-finden\)/);
 });
+
+test("Fragen: eigener Titel und Text für Google, Überschrift bleibt die Frage", async () => {
+  const f = FRAGEN.find((x) => x.slug === "ausschreibungsportale-und-kosten")!;
+  assert.ok(f.suchTitel && `${f.suchTitel} · Crewtender`.length <= 65, "Titel passt in die Google-Zeile");
+  assert.ok(f.suchText && f.suchText.length <= 158, `Text ${f.suchText?.length} Zeichen`);
+  const html = await (await holen("/fragen/ausschreibungsportale-und-kosten"))!.text();
+  assert.match(html, /<title>Ausschreibungsportale: kostenlose Portale und Preise · Crewtender<\/title>/);
+  assert.match(html, /property="og:title" content="Ausschreibungsportale: kostenlose Portale und Preise · Crewtender"/);
+  assert.match(html, /<meta name="description" content="Wo findest du öffentliche Ausschreibungen\? Die amtlichen Portale sind kostenlos/);
+  assert.match(html, /<h1[^>]*>Welche Portale für öffentliche Ausschreibungen gibt es und was kosten sie\?<\/h1>/);
+  assert.match(html, /Kurz gesagt:<\/strong> Die amtlichen Portale sind kostenlos/);
+  // A page without its own search title keeps the question.
+  assert.match(await (await holen("/fragen/kosten-teilnahme"))!.text(), /<title>[^<]*\? · Crewtender<\/title>/);
+});

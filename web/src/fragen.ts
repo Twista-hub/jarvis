@@ -14,11 +14,15 @@ import { PLAENE } from "./plaene.ts";
 import { VERGLEICH_STAND } from "./rechner.ts";
 import type { StartZahlen } from "./rechtliches.ts";
 import { escape, seite } from "./seite.ts";
+import { seitenTitel } from "./seo.ts";
 
 export const STAND = "November 2026";
 type Kontext = { zahlen: StartZahlen | null };
 /** mitZahlen: the page shows the live numbers of the catalogue (one cached call); the others need no data at all. */
-export type Frage = { slug: string; frage: string; kurz: string; mitZahlen?: boolean; inhalt: (k: Kontext) => string; quellen: [string, string][] };
+// suchTitel and suchText: what Google shows as the blue line and the text below it, when the question itself is too
+// long or draws no clicks (Search Console 30.11.2026: 143 impressions, 0 clicks for the portals page). The page itself
+// keeps the question as heading and the short answer.
+export type Frage = { slug: string; frage: string; kurz: string; suchTitel?: string; suchText?: string; mitZahlen?: boolean; inhalt: (k: Kontext) => string; quellen: [string, string][] };
 
 const zahl = (n: number) => n.toLocaleString("de-DE");
 const GII = "https://www.gesetze-im-internet.de";
@@ -276,6 +280,8 @@ ${katalogSatz(k.zahlen)}
   {
     slug: "ausschreibungsportale-und-kosten",
     frage: "Welche Portale für öffentliche Ausschreibungen gibt es und was kosten sie?",
+    suchTitel: "Ausschreibungsportale: kostenlose Portale und Preise",
+    suchText: "Wo findest du öffentliche Ausschreibungen? Die amtlichen Portale sind kostenlos: Liste mit Links. Dazu: was private Dienste kosten (0 bis 500 € im Monat).",
     kurz: "Die amtlichen Portale sind kostenlos: der Bekanntmachungsservice des Bundes, service.bund.de, die EU-Datenbank TED und die Vergabeplattformen der Länder. Daneben gibt es private Ausschreibungsdienste, die diese Quellen bündeln und durchsuchbar machen; sie kosten je nach Anbieter und Tarif zwischen 0 € und rund 500 € im Monat.",
     inhalt: () => `<h2>Amtliche Portale (kostenlos)</h2>
 <div class="tabelle-scroll"><table><thead><tr><th scope="col">Portal</th><th scope="col">Was dort steht</th></tr></thead><tbody>
@@ -329,10 +335,13 @@ export async function fragen(request: Request, adresse: string, antwort: (html: 
   if (request.method !== "GET" || (p !== "/fragen" && !p.startsWith("/fragen/"))) return null;
   const f = p === "/fragen" ? null : FRAGEN.find((x) => `/fragen/${x.slug}` === p);
   if (p !== "/fragen" && !f) return new Response(null, { status: 301, headers: { location: "/fragen" } });
-  const beschreibung = f ? f.kurz : "Antworten auf häufige Fragen zu öffentlichen Ausschreibungen: finden, Kosten, Nachweise, Wertgrenzen, Kalkulation, Vergabearten, Zuschlag, Einstieg für kleine Firmen.";
+  const beschreibung = f ? f.suchText ?? f.kurz : "Antworten auf häufige Fragen zu öffentlichen Ausschreibungen: finden, Kosten, Nachweise, Wertgrenzen, Kalkulation, Vergabearten, Zuschlag, Einstieg für kleine Firmen.";
   const kurzBeschreibung = beschreibung.length > 300 ? `${beschreibung.slice(0, 297).replace(/\s+\S*$/, "")} …` : beschreibung;
   const inhalt = f ? frageSeite(f, { zahlen: f.mitZahlen ? await zahlen().catch(() => null) : null }) : fragenUebersicht();
+  const titelAlt = f ? escape(seitenTitel(f.frage)) : "", titelNeu = f?.suchTitel ? escape(seitenTitel(f.suchTitel)) : "";
   const html = seite(f ? f.frage : "Fragen und Antworten zu öffentlichen Ausschreibungen", inhalt)
+    .replace(`<title>${titelAlt}</title>`, `<title>${titelNeu || titelAlt}</title>`)
+    .replace(`property="og:title" content="${titelAlt}"`, `property="og:title" content="${titelNeu || titelAlt}"`)
     .replace("</title>", `</title>\n<meta name="description" content="${escape(kurzBeschreibung)}">\n<meta property="og:description" content="${escape(kurzBeschreibung)}">\n<link rel="canonical" href="${escape(`${adresse}${f ? `/fragen/${f.slug}` : "/fragen"}`)}">`);
   const r = antwort(html);
   r.headers.set("cache-control", "public, max-age=3600");
