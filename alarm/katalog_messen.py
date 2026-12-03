@@ -43,10 +43,17 @@ def main() -> None:
         for tag, n, alt in con.execute(f"""select (quell_datum at time zone 'Europe/Berlin')::date, count(*), count(*) filter (where abgerufen > quell_datum + interval '3 days')
                                            from {T} where quell_datum > now() - interval '12 days' group by 1 order by 1 desc""").fetchall():
             print(f"VEROEFFENTLICHT {tag}: {n}, davon mehr als 3 Tage später noch einmal geschrieben {alt}")
-        for r in con.execute("""select tag, fertig, versuche, zuletzt, left(coalesce(checksum, ''), 8), etag, naechster_versuch from jarvis_katalog.exporte
-                                where quelle = 'bks' order by tag desc limit 10""").fetchall():
-            print(f"EXPORT {r[0]}: fertig {r[1]}, Versuche {r[2]}, zuletzt {r[3]:%d.%m. %H:%M}, Prüfsumme {r[4]}, etag {r[5]}, nächster Versuch {r[6]}")
-        print("EXPORTE zuletzt bearbeitet je Tag:", con.execute("select zuletzt::date, count(*) from jarvis_katalog.exporte where quelle = 'bks' group by 1 order by 1 desc limit 6").fetchall())
+        # The collector's record of the daily exports: a day that is not "fertig" is read and written again at every retry.
+        zeit = lambda t: f"{t:%d.%m. %H:%M}" if t else "nie"  # noqa: E731
+        print("EXPORTE je Zustand:", con.execute("select fertig, count(*), sum(versuche) from jarvis_katalog.exporte where quelle = 'bks' group by 1 order by 1").fetchall())
+        for tag, versuche, zuletzt, naechster, n in con.execute(f"""select e.tag, e.versuche, e.zuletzt, e.naechster_versuch,
+                (select count(*) from {T} k where (k.quell_datum at time zone 'UTC')::date = e.tag)
+                from jarvis_katalog.exporte e where e.quelle = 'bks' and not e.fertig order by e.tag desc limit 40""").fetchall():
+            print(f"OFFEN {tag}: Versuche {versuche}, zuletzt fertig {zeit(zuletzt)}, nächster Versuch {zeit(naechster)}, Bekanntmachungen dieses Tages im Katalog {n}")
+        for tag, fertig, versuche, zuletzt, pruef, etag in con.execute("""select tag, fertig, versuche, zuletzt, left(coalesce(checksum, ''), 8), etag from jarvis_katalog.exporte
+                                                                           where quelle = 'bks' order by tag desc limit 8""").fetchall():
+            print(f"EXPORT {tag}: fertig {fertig}, Versuche {versuche}, zuletzt {zeit(zuletzt)}, Prüfsumme {pruef}, etag {etag}")
+        print("QUELLE:", con.execute("select letzter_versuch, letzter_erfolg, rueckstand_tage, fehler from public.katalog_quellen where id = 'bks'").fetchone())
 
 
 if __name__ == "__main__":
