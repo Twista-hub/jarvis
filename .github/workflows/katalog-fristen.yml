@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe, schreiben, stand (Datenbankgröße), schlank-probe, schlank (Rohdaten alter Bekanntmachungen verkleinern), aufraeumen-probe, aufraeumen (alte Bekanntmachungen entfernen), woche (aufraeumen + schlank), nacht (wie woche, aber nur über 320 MB), links-probe oder links (Suchlinks durch die Seite der Bekanntmachung ersetzen)"
+        description: "probe, schreiben, stand (Datenbankgröße), schlank-probe, schlank (Rohdaten alter Bekanntmachungen verkleinern), aufraeumen-probe, aufraeumen (alte Bekanntmachungen entfernen), woche (aufraeumen + schlank), nacht (wie woche, aber nur über 320 MB), messen (nur lesen: was die Tabelle wachsen lässt), links-probe oder links (Suchlinks durch die Seite der Bekanntmachung ersetzen)"
         default: "probe"
 permissions:
   contents: read
@@ -44,5 +44,6 @@ jobs:
             links) python katalog_links.py ;;
             links-probe) python katalog_links.py --probe ;;
             stand) python katalog_fristen.py --stand ;;
+            messen) python katalog_messen.py ;;
             *) python katalog_fristen.py --probe ;;
           esac
