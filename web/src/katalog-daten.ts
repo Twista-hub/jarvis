@@ -92,6 +92,37 @@ export function bedarfErkennen(text: string, los = ""): Bedarf[] {
   }
   return result;
 }
+/** Raw data above this many characters are not stored as they are (the table allows 180,000 bytes). */
+export const ROH_GRENZE = 100000;
+
+/** A notice whose raw data exceed ROH_GRENZE (procedures with dozens or hundreds of lots, e.g. "Facility Management –
+ *  Regionalzentren" with 62 lots, a generics tender with 299) in a shortened form, or null when even that is too big.
+ *  Until 03.12.2026 such notices were left out of the catalogue altogether. Kept: everything the app reads from the raw
+ *  data (ids, buyer, title, values, deadlines, contract periods, lot ids and titles, CPV codes and places of the
+ *  items, awards with winners). Shortened: long texts of lots and items, the number of documents, and in the columns
+ *  the lot list (100 lots, short descriptions). The version hash stays that of the full content, so a real change of
+ *  the notice is still noticed. Marked with roh._gekuerzt. */
+export function kuerzen(n: Bekanntmachung): Bekanntmachung | null {
+  const kurz = (v: unknown, max: number) => typeof v === "string" && v.length > max ? `${v.slice(0, Math.max(0, max - 1))}…` : v;
+  const t = n.roh.tender ?? {};
+  for (const [losText, lose, dokumente, zuschlaege] of [[600, 50, 5, 30], [200, 50, 3, 30], [0, 50, 1, 30], [0, 25, 1, 10]] as const) {
+    const roh = {
+      ...n.roh, _gekuerzt: true,
+      tender: {
+        ...t, description: kurz(t.description, 20000), documents: (t.documents ?? []).slice(0, dokumente),
+        items: (t.items ?? []).map((i: any) => ({ id: i.id, classification: i.classification, additionalClassifications: i.additionalClassifications, deliveryAddress: i.deliveryAddress, quantity: i.quantity, unit: i.unit, relatedLot: i.relatedLot })),
+        lots: (t.lots ?? []).slice(0, lose).map((l: any) => ({ id: l.id, title: kurz(l.title, 300), ...(losText ? { description: kurz(l.description, losText) } : {}), value: l.value, tenderPeriod: l.tenderPeriod, contractPeriod: l.contractPeriod, status: l.status })),
+      },
+      awards: (n.roh.awards ?? []).slice(0, zuschlaege).map((a: any) => ({ id: a.id, date: a.date, status: a.status, value: a.value, relatedLots: a.relatedLots, suppliers: (a.suppliers ?? []).slice(0, 5).map((x: any) => ({ id: x.id, name: x.name })) })),
+      contracts: (n.roh.contracts ?? []).map((c: any) => ({ id: c.id, period: c.period, value: c.value, awardID: c.awardID })),
+    };
+    if (JSON.stringify(roh).length < ROH_GRENZE) {
+      return { ...n, roh, lose: n.lose.slice(0, 100).map((l) => ({ ...l, beschreibung: kurz(l.beschreibung, 400) as string })), zuschlaege: n.zuschlaege.slice(0, 100) };
+    }
+  }
+  return null;
+}
+
 export async function hash(text: string): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
