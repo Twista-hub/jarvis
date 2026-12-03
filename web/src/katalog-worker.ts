@@ -83,7 +83,10 @@ export class KatalogSammler extends WorkflowEntrypoint<Env> {
                   const batch = await normalisiereBlock(teil, bestehend, tag, zuGross);
                   if (batch.length) await sql`select jarvis_katalog.aufnehmen(${sql.json(batch)})`;
               }
-              if (zuGross.length) throw new Error(`${zuGross.length} Datensätze über Größenlimit; übrige Datensätze übernommen`);
+              // A notice above the size limit is left out, the rest of the day is taken in and the day counts as done.
+              // Until 03.12.2026 this threw: the day was never done, was read again every day and all its notices were
+              // rewritten each time (four such days made most of the database's daily growth).
+              if (zuGross.length) console.log(`Export ${tag}: ${zuGross.length} Datensätze über dem Größenlimit ausgelassen (${zuGross.slice(0, 5).join(", ")})`);
             }
             await sql`insert into jarvis_katalog.exporte(quelle,tag,etag,checksum,zuletzt,fertig,versuche) values('bks',${tag},${response.headers.get("etag")},${checksum},now(),true,0) on conflict(quelle,tag) do update set etag=excluded.etag,checksum=excluded.checksum,zuletzt=now(),fertig=true,versuche=0,naechster_versuch=null`;
             await sql`update public.katalog_quellen set letzter_erfolg=now(),fehler=null,bestand_ab=(select min(tag) from jarvis_katalog.exporte where quelle='bks' and fertig),bestand_bis=(select max(tag) from jarvis_katalog.exporte where quelle='bks' and fertig),rueckstand_tage=(select count(*) from generate_series(current_date-60,current_date-1,interval '1 day') d where not exists(select 1 from jarvis_katalog.exporte e where e.quelle='bks' and e.tag=d::date and e.fertig)) where id='bks'`;
