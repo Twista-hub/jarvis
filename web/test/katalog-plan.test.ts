@@ -43,13 +43,39 @@ test("Eine Teiländerung im gleichen Block sieht den zuvor normalisierten Grundd
   assert.equal(batch[1].beschreibung, "Originale Leistungsbeschreibung");
 });
 
-test("Große erledigte Verfahren blockieren nicht; große offene Einträge werden separat gemeldet", async () => {
+test("Große erledigte Verfahren blockieren nicht; große offene Einträge werden gekürzt aufgenommen", async () => {
   const zuGross: string[] = [];
+  const lose = Array.from({ length: 299 }, (_, i) => ({ id: `LOT-${i + 1}`, title: `Los ${i + 1} Wirkstoff`, description: "Lieferung nach Rahmenvertrag. ".repeat(40), value: { amount: 1000 + i, currency: "EUR" }, tenderPeriod: { endDate: "2099-01-15T10:00:00Z" }, contractPeriod: { endDate: "2101-12-31T00:00:00Z" } }));
+  const items = lose.slice(0, 120).map((l, i) => ({ id: String(i + 1), description: "Position ".repeat(60), classification: { scheme: "CPV", id: "90911200-8" }, deliveryAddress: { postalCode: "52062", locality: "Aachen" }, relatedLot: l.id }));
   const batch = await normalisiereBlock([
     { ocid: "erledigt", tag: ["award"], tender: { title: "Abgeschlossen", status: "complete" }, contracts: [{ id: "1", description: "x".repeat(100001) }] },
-    { ocid: "gross", tag: ["tender"], tender: { title: "Groß" }, contracts: [{ id: "1", description: "x".repeat(100001) }] },
+    { ocid: "gross", id: "n-1", date: "2026-12-02T08:00:00Z", tag: ["tender"], tender: { title: "Facility Management – Regionalzentren", description: "Leistung", value: { amount: 5000000, currency: "EUR" }, lots: lose, items, documents: Array.from({ length: 12 }, (_, i) => ({ id: String(i), url: `https://vergabe.example/unterlagen/${i}` })) } },
+    { ocid: "riesig", tag: ["tender"], tender: { title: "Nicht kürzbar", enquiryPeriod: { endDate: "x".repeat(100001) } } },
     { ocid: "klein", tag: ["tender"], tender: { title: "Kleiner Auftrag" } },
   ], new Map(), "2026-10-31", zuGross);
-  assert.deepEqual(zuGross, ["bks:gross"]);
-  assert.deepEqual(batch.map((n) => n.id), ["bks:klein"]);
+  assert.deepEqual(zuGross, ["bks:riesig"], "nur was auch gekürzt zu groß ist, wird ausgelassen");
+  assert.deepEqual(batch.map((n) => n.id), ["bks:gross", "bks:klein"]);
+  const g = batch[0];
+  assert.ok(JSON.stringify(g.roh).length < 100000, `Rohdaten ${JSON.stringify(g.roh).length} Zeichen`);
+  assert.equal(g.roh._gekuerzt, true);
+  assert.equal(batch[1].roh._gekuerzt, undefined, "kleine Bekanntmachungen bleiben unverändert");
+  // What the app reads from the raw data is still there.
+  assert.equal(g.roh.tender.value.amount, 5000000);
+  assert.equal(g.roh.tender.lots[0].id, "LOT-1");
+  assert.equal(g.roh.tender.lots[0].contractPeriod.endDate, "2101-12-31T00:00:00Z");
+  assert.equal(g.roh.tender.lots[0].value.amount, 1000);
+  assert.equal(g.roh.tender.items[0].classification.id, "90911200-8");
+  assert.equal(g.roh.tender.items[0].deliveryAddress.postalCode, "52062");
+  assert.equal(g.roh.tender.items[0].description, undefined);
+  assert.ok(g.roh.tender.documents.length <= 5);
+  // Columns: deadline and CPV from the full notice, lot list bounded.
+  assert.equal(g.frist, "2099-01-15T10:00:00.000Z");
+  assert.deepEqual(g.cpv, ["90911200"]);
+  assert.equal(g.lose.length, 100);
+  assert.ok(g.lose[0].beschreibung.length <= 400);
+  // Reading the same notice again gives the same version and the same shortened raw data: nothing to write.
+  const wieder = await normalisiereBlock([{ ocid: "gross", id: "n-1", date: "2026-12-02T08:00:00Z", tag: ["tender"], tender: { title: "Facility Management – Regionalzentren", description: "Leistung", value: { amount: 5000000, currency: "EUR" }, lots: lose, items, documents: Array.from({ length: 12 }, (_, i) => ({ id: String(i), url: `https://vergabe.example/unterlagen/${i}` })) } }],
+    new Map([["bks:gross", { roh: g.roh, quell_datum: g.quell_datum }]]), "2026-10-31", []);
+  assert.equal(wieder[0].version, g.version);
+  assert.deepEqual(JSON.parse(JSON.stringify(wieder[0].roh)), JSON.parse(JSON.stringify(g.roh)));
 });

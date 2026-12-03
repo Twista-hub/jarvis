@@ -1,4 +1,4 @@
-import { normalisieren, type Bekanntmachung } from "./katalog-daten.ts";
+import { kuerzen, normalisieren, ROH_GRENZE, type Bekanntmachung } from "./katalog-daten.ts";
 import { strFromU8 } from "fflate";
 import type postgres from "postgres";
 
@@ -50,9 +50,11 @@ export async function normalisiereBlock(teil: any[], bestehend: Map<string, { ro
     const id = `bks:${rel.ocid || rel.id}`;
     const current = bestehend.get(id);
     if (current && rel.date && new Date(current.quell_datum).getTime() > Date.parse(rel.date)) continue;
-    const n = await normalisieren(rel, tag, current?.roh);
+    let n = await normalisieren(rel, tag, current?.roh);
     if (n && importierbar(n, Boolean(current))) {
-      if (JSON.stringify(n.roh).length >= 100000) { zuGross.push(id); continue; }
+      // Very large notices are taken in shortened (kuerzen); only what is still too big then is left out and reported.
+      if (JSON.stringify(n.roh).length >= ROH_GRENZE) n = kuerzen(n);
+      if (!n) { zuGross.push(id); continue; }
       batch.push(n);
       bestehend.set(id, { roh: n.roh, quell_datum: n.quell_datum });
     }
