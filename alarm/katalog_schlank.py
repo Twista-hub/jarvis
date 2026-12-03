@@ -5,10 +5,9 @@ What stays and why: see migration 20261106040000_katalog_roh_schlank.sql (jarvis
 so pg_database_size (the importer pauses at 350 MB) shows the real size.
 
 CLI: python3 katalog_schlank.py probe | schreiben
+     python3 katalog_schlank.py noetig   – exit code 0 when the database is above AB_MB (the nightly run tidies only then)
 """
 import sys
-
-import psycopg
 
 from profile_db import verbinden
 
@@ -22,8 +21,20 @@ def groesse(con) -> str:
     return f"Datenbank {db / 1e6:.0f} MB, davon Katalog {kat / 1e6:.0f} MB"
 
 
+AB_MB = 320  # nightly run (Benjamin 03.12.2026): tidy only above this size; the collector pauses at 350
+
+
+def noetig(groesse_bytes: int) -> bool:
+    return groesse_bytes > AB_MB * 1_000_000
+
+
 def main() -> None:
     modus = sys.argv[1] if len(sys.argv) > 1 else "probe"
+    if modus == "noetig":
+        with verbinden() as con:
+            g = con.execute("select pg_database_size(current_database())").fetchone()[0]
+        print(f"Datenbank {g / 1e6:.0f} MB, Schwelle {AB_MB} MB: " + ("aufräumen" if noetig(g) else "nichts zu tun"))
+        sys.exit(0 if noetig(g) else 3)
     with verbinden() as con:
         print("Vorher:", groesse(con))
         heap, toast, idx = con.execute("""select pg_relation_size('public.vergabekatalog'), coalesce(pg_total_relation_size(reltoastrelid), 0), pg_indexes_size('public.vergabekatalog')
@@ -56,6 +67,7 @@ def main() -> None:
                 break
         print(f"{gesamt} Bekanntmachungen verkleinert")
     # Give the space back (outside a transaction).
+    import psycopg
     con = verbinden()
     con.autocommit = True
     try:

@@ -9,11 +9,15 @@ export async function ablaeufeAnstossen(env: { GH_DISPATCH_TOKEN?: string }, jet
   const stunde = Number(jetzt.toLocaleString("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", hour12: false }));
   // katalog-nachholen.yml: empty daily exports of the source are read from its monthly export (10.11.2026), before the
   // morning mails and once more at midday.
-  const ablaeufe = [...([6, 13].includes(stunde) ? ["katalog-nachholen.yml"] : []), ...(stunde >= 7 && stunde <= 20 ? ["mail.yml"] : []), ...(stunde >= 9 && stunde <= 20 ? ["social.yml"] : [])];
+  // katalog-fristen.yml (Benjamin 03.12.2026): every night at 3 the database size is checked and the catalogue is tidied
+  // only above 320 MB ("nacht"); in the night to Sunday always ("woche"). The collector pauses at 350 MB.
+  const sonntag = jetzt.toLocaleString("en-GB", { timeZone: "Europe/Berlin", weekday: "short" }) === "Sun";
+  const eingaben: Record<string, Record<string, string>> = { "social.yml": { modus: "posten" }, "katalog-fristen.yml": { modus: sonntag ? "woche" : "nacht" } };
+  const ablaeufe = [...(stunde === 3 ? ["katalog-fristen.yml"] : []), ...([6, 13].includes(stunde) ? ["katalog-nachholen.yml"] : []), ...(stunde >= 7 && stunde <= 20 ? ["mail.yml"] : []), ...(stunde >= 9 && stunde <= 20 ? ["social.yml"] : [])];
   const fehler: string[] = [];
   for (const datei of ablaeufe) {
     const r = await holen(`https://api.github.com/repos/Twista-hub/jarvis/actions/workflows/${datei}/dispatches`, {
-      method: "POST", body: JSON.stringify({ ref: "main", ...(datei === "social.yml" ? { inputs: { modus: "posten" } } : {}) }),
+      method: "POST", body: JSON.stringify({ ref: "main", ...(eingaben[datei] ? { inputs: eingaben[datei] } : {}) }),
       headers: { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: "application/vnd.github+json", "user-agent": "Crewtender-Zeitplan", "x-github-api-version": "2022-11-28" },
     }).catch((e) => ({ ok: false, status: 0, statusText: String(e) }) as Response);
     if (!r.ok) fehler.push(`${datei}: ${r.status}`);

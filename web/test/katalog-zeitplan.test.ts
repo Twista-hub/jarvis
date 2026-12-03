@@ -17,4 +17,12 @@ test("Zeitplan: Cloudflare stößt Mail und Social an, nur mit Schlüssel und zu
   assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-11-10T22:11:00Z"), holen), []);
   assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-11-10T05:11:00Z"), holen), ["katalog-nachholen.yml"], "6 Uhr Berlin: leere Tagesexporte nachholen, vor den Mails");
   assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-11-10T12:11:00Z"), holen), ["katalog-nachholen.yml", "mail.yml", "social.yml"]);
+  // 03:11 Berlin: tidy the catalogue; weekdays only when needed ("nacht"), in the night to Sunday always ("woche").
+  aufrufe.length = 0;
+  assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-12-04T02:11:00Z"), holen), ["katalog-fristen.yml"]);
+  assert.deepEqual(JSON.parse(aufrufe[0].body), { ref: "main", inputs: { modus: "nacht" } });
+  assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-12-06T02:11:00Z"), holen), ["katalog-fristen.yml"]);
+  assert.deepEqual(JSON.parse(aufrufe[1].body), { ref: "main", inputs: { modus: "woche" } });
+  assert.deepEqual(await ablaeufeAnstossen({ GH_DISPATCH_TOKEN: "t" }, new Date("2026-07-05T01:11:00Z"), holen), ["katalog-fristen.yml"], "Sommerzeit: 3 Uhr Berlin ist 1 Uhr UTC");
+  assert.deepEqual(JSON.parse(aufrufe[2].body).inputs, { modus: "woche" });
 });

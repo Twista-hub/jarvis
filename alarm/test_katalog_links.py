@@ -36,5 +36,15 @@ class AlarmLinkTest(unittest.TestCase):
         self.assertEqual(alarm.link({"tender": {"title": "x", "documents": [{"url": "https://www.tender24.de"}]}}), "https://www.tender24.de")
 
 
+class NachtlaufTest(unittest.TestCase):
+    def test_nur_ueber_der_schwelle(self):
+        import katalog_schlank as k
+        self.assertEqual(k.AB_MB, 320)
+        self.assertFalse(k.noetig(284_000_000))
+        self.assertFalse(k.noetig(320_000_000))
+        self.assertTrue(k.noetig(320_000_001))
+        self.assertLess(k.AB_MB * 1_000_000, 350_000_000, "unter der Pausengrenze des Sammlers")
+
+
 if __name__ == "__main__":
     unittest.main()
