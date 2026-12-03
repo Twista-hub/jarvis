@@ -157,6 +157,7 @@ alter default privileges in schema public grant select, insert, update, delete o
 \ir ../migrations/20261124010000_ortssuche.sql
 \ir ../migrations/20261124020000_ortssuche_plz.sql
 \ir ../migrations/20261126010000_social_meta.sql
+\ir ../migrations/20261203010000_aufnehmen_ohne_leerschreiben.sql
 grant usage on schema public to authenticated;
 
 insert into auth.users (id, email) values
@@ -565,6 +566,19 @@ select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k)||'{"version":"v0",
 select pruefe((select version='v2' from public.vergabekatalog where id='bks:test'),'Ältere Exporte überschreiben neue Fristen nicht');
 select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k)||'{"quell_datum":"2026-11-01T10:00:00Z"}'::jsonb)) from public.vergabekatalog k where id='bks:test';
 select pruefe((select count(*)=1 from public.katalog_aenderungen where katalog_id='bks:test'),'Gleicher Inhalt erzeugt keine neue kostenpflichtige Version');
+-- Unchanged notices are not written again (20261203010000): the row keeps its transaction id.
+select xmin::text as vorher from public.vergabekatalog where id='bks:test' \gset
+select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k))) from public.vergabekatalog k where id='bks:test';
+select pruefe((select xmin::text=:'vorher' from public.vergabekatalog where id='bks:test'),'Unveränderte Bekanntmachung wird nicht neu geschrieben');
+select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k)||jsonb_build_object('roh',k.roh||'{"id":"neu-1"}'::jsonb))) from public.vergabekatalog k where id='bks:test';
+select pruefe((select xmin::text<>:'vorher' and roh->>'id'='neu-1' from public.vergabekatalog where id='bks:test'),'Geänderte Rohdaten bei gleicher Version werden übernommen');
+update public.vergabekatalog set roh=roh||'{"_schlank":true}'::jsonb where id='bks:test';
+select xmin::text as vorher from public.vergabekatalog where id='bks:test' \gset
+select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k)||jsonb_build_object('roh',(k.roh-'_schlank')||'{"viel":"Text"}'::jsonb))) from public.vergabekatalog k where id='bks:test';
+select pruefe((select xmin::text=:'vorher' and roh->>'_schlank'='true' and not roh ? 'viel' from public.vergabekatalog where id='bks:test'),'Verkleinerte Rohdaten bleiben verkleinert');
+select jarvis_katalog.aufnehmen(jsonb_build_array(to_jsonb(k)||jsonb_build_object('quell_datum','2026-11-02T10:00:00Z','roh',(k.roh-'_schlank')||'{"id":"neu-2","viel":"Text"}'::jsonb))) from public.vergabekatalog k where id='bks:test';
+select pruefe((select quell_datum='2026-11-02T10:00:00Z' and roh->>'_schlank'='true' and roh->>'id'='neu-2' and not roh ? 'viel' from public.vergabekatalog where id='bks:test'),'Neueres Datum: verkleinerte Rohdaten behalten, Kennung nachgeführt');
+update public.vergabekatalog set roh=roh-'_schlank' where id='bks:test';
 select pruefe(jarvis_katalog.ki_tageslimit('2026-11-15T12:00:00Z')=11,'Tageslimit 11 USD (rund 10 Euro)');
 select pruefe(jarvis_katalog.ki_reservieren(3.1,'test') is null,'Einzelanfragen bleiben auf höchstens 3 USD begrenzt');
 select jarvis_katalog.ki_reservieren(3,'test') as reservierung \gset
