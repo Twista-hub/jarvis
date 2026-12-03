@@ -158,6 +158,7 @@ alter default privileges in schema public grant select, insert, update, delete o
 \ir ../migrations/20261124020000_ortssuche_plz.sql
 \ir ../migrations/20261126010000_social_meta.sql
 \ir ../migrations/20261203010000_aufnehmen_ohne_leerschreiben.sql
+\ir ../migrations/20261203020000_grosse_tage_neu_lesen.sql
 grant usage on schema public to authenticated;
 
 insert into auth.users (id, email) values
