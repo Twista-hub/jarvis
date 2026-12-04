@@ -211,7 +211,6 @@ export function sprachFuss(seite: string, sprache: AppSprache, pfad: string): st
   return seite.replace(FUSS, `<form method="post" action="/sprache" class="klein sprach-wahl"><input type="hidden" name="weiter" value="${escape(pfad)}"><span aria-hidden="true">🌐</span> ${knoepfe}</form>${FUSS}`);
 }
 
-const ROBOTER = /bot\b|bot\/|crawler|spider|externalagent|facebookexternalhit|GPT|Claude|Perplexity|Bytespider|CCBot|headless|python|curl\/|go-http|scrapy/i;
 const wechseln = (zu: string | null, weiter: string | null): Response => {
   const sprache = (APP_SPRACHEN as readonly string[]).includes(zu ?? "") ? zu as AppSprache : "de";
   const sicher = /^\/[^/\\][^\s]*$/.test(weiter ?? "") ? weiter! : "/";
@@ -219,9 +218,10 @@ const wechseln = (zu: string | null, weiter: string | null): Response => {
 };
 
 /**
- * /sprache: remembers the chosen language for a year and goes back. POST from the form in the footer; GET for the links
- * in older pages and in the legal texts ("German version"). A crawler that still asks with GET gets 404 instead of a
- * redirect, so it does not fetch the page behind it again and drops the address.
+ * /sprache: remembers the chosen language for a year and goes back. Only POST, from the forms of our own pages (footer,
+ * register and demo buttons of the trade pages, "German version" of the legal texts). GET is refused for everybody
+ * since 04.12.2026: no page links there any more, and the old addresses were called en masse by crawlers and by a
+ * scraper disguised as ordinary browsers (27.11.2026). 404 without redirect and cookie, so nothing is fetched after it.
  */
 export async function sprachWechsel(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -231,8 +231,7 @@ export async function sprachWechsel(request: Request): Promise<Response | null> 
     return wechseln(String(f?.get("zu") ?? ""), String(f?.get("weiter") ?? "/"));
   }
   if (request.method !== "GET") return null;
-  if (ROBOTER.test(request.headers.get("user-agent") ?? "")) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "public, max-age=86400" } });
-  return wechseln(url.searchParams.get("zu"), url.searchParams.get("weiter"));
+  return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "public, max-age=86400" } });
 }
 
 /** Language of the US boxes (SAM.gov, USAspending), which exist only in German and English: French gets English. */

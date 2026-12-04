@@ -7,6 +7,20 @@ import { marked } from "marked";
 
 export const ZEICHEN = `<svg viewBox="-540 -540 1080 1080" aria-hidden="true"><rect x="-540" y="-540" width="1080" height="1080" rx="250" fill="#15324b"/><circle r="300" fill="none" stroke="#fff" stroke-width="88" stroke-linecap="round" stroke-dasharray="1450 1885" transform="rotate(40)"/><circle r="300" fill="none" stroke="#ff6b35" stroke-width="88" stroke-linecap="round" stroke-dasharray="1 1884" transform="rotate(40)"/><path d="M-115 5 L-30 90 L130 -85" fill="none" stroke="#ff6b35" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-130" cy="-120" r="34" fill="#168aad"/><circle cx="-30" cy="-160" r="34" fill="#168aad"/></svg>`;
 
+/**
+ * Buttons that set the page language and go on (register, demo), as one form sent with POST. They were links to
+ * /sprache?zu=…&weiter=… until 04.12.2026; on 27.11.2026 a scraper disguised as ordinary browsers called such addresses
+ * 20,000 times in a day from 41,000 addresses. Now no page links to /sprache any more and GET is refused there.
+ */
+export function sprachKnoepfe(zu: string, knoepfe: [pfad: string, text: string, zweit?: boolean][]): string {
+  return `<form method="post" action="/sprache" class="knopf-zeile sprach-knoepfe"><input type="hidden" name="zu" value="${escape(zu)}">${knoepfe.map(([pfad, text, zweit]) => `<button class="knopf${zweit ? " zweit" : ""}" name="weiter" value="${escape(pfad)}">${escape(text)}</button>`).join("")}</form>`;
+}
+
+/** Note on top of a translated legal text; the words for the binding German version are the button of a POST form. */
+export function sprachHinweis(davor: string, wort: string, danach: string, pfad: string): string {
+  return `<form method="post" action="/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="${escape(pfad)}">${davor}<button lang="de">${wort}</button>${danach}</form>`;
+}
+
 export function seite(titel: string, inhalt: string, neuLadenSekunden = 0, kontoBereich?: string): string {
   // Collect only the controlled markup emitted by hilfe(), after access checks have built this page.
   // One icon next to the title replaces separate rows for every contextual explanation.
@@ -229,7 +243,10 @@ ${grundTags(titel)}
   .klein { color: var(--muted); font-size: 14px; }
   /* Language switch in the footer: a form (crawlers do not send forms) that looks like the row of links it replaced. */
   form.sprach-wahl { display: block; margin: 0 0 6px; padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; max-width: none; }
-  form.sprach-wahl button { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; font: inherit; font-weight: 400; color: var(--accent) !important; text-decoration: underline; cursor: pointer; transform: none; }
+  form.sprach-knoepfe { display: flex; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; max-width: none; }
+  form.sprach-knoepfe button { flex: 1 1 auto; }
+  form.sprach-hinweis { display: block; border: 0; box-shadow: none; max-width: none; }
+  form.sprach-wahl button, form.sprach-hinweis button { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; font: inherit; font-weight: 400; color: var(--accent) !important; text-decoration: underline; cursor: pointer; transform: none; }
   .tabelle { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 15px; }
   th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }

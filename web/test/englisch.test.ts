@@ -53,13 +53,6 @@ test("Englisch: Sprache aus Cookie oder Land, Umschalter im Fuß, Wechsel-Route"
   assert.match(sprachFuss(seite("x", "<p>y</p>"), "en", "/"), /<button name="zu" value="de" lang="de">Deutsch<\/button>/);
   assert.doesNotMatch(sprachFuss(seite("x", "<p>y</p>"), "fr", "/"), /value="fr"/);
   assert.match(sprachFuss(seite("x", "<p>y</p>"), "de", '/suche?q="><script>'), /value="\/suche\?q=&#34;&#62;&#60;script&#62;"/);
-  assert.match((await sprachWechsel(anfrage("", "DE", "https://x/sprache?zu=fr&weiter=/")))!.headers.get("set-cookie") ?? "", /jv_psprache=fr;/);
-  assert.match((await sprachWechsel(anfrage("", "DE", "https://x/sprache?zu=xx&weiter=/")))!.headers.get("set-cookie") ?? "", /jv_psprache=de;/);
-  const r = (await sprachWechsel(anfrage("", "DE", "https://x/sprache?zu=en&weiter=/konto/fristen")))!;
-  assert.equal(r.status, 303);
-  assert.equal(r.headers.get("location"), "/konto/fristen");
-  assert.match(r.headers.get("set-cookie") ?? "", /jv_psprache=en; Path=\/; Max-Age=31536000/);
-  assert.equal((await sprachWechsel(anfrage("", "DE", "https://x/sprache?zu=en&weiter=//boese.de")))!.headers.get("location"), "/");
   assert.equal(await sprachWechsel(anfrage("", "DE", "https://x/konto")), null);
   // The form in the footer.
   const post = (zu: string, weiter: string) => sprachWechsel(new Request("https://x/sprache", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ zu, weiter }).toString() }));
@@ -68,8 +61,11 @@ test("Englisch: Sprache aus Cookie oder Land, Umschalter im Fuß, Wechsel-Route"
   assert.equal(p.headers.get("location"), "/ausschreibungen/elektro?x=1");
   assert.match(p.headers.get("set-cookie") ?? "", /jv_psprache=pl;/);
   assert.equal((await post("en", "https://boese.de/"))!.headers.get("location"), "/");
-  // A crawler asking with GET gets no redirect and no cookie.
-  for (const ua of ["Mozilla/5.0 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)", "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)"]) {
+  assert.match((await post("fr", "/"))!.headers.get("set-cookie") ?? "", /jv_psprache=fr; Path=\/; Max-Age=31536000/);
+  assert.match((await post("xx", "/"))!.headers.get("set-cookie") ?? "", /jv_psprache=de;/);
+  assert.equal((await post("en", "//boese.de"))!.headers.get("location"), "/");
+  // GET is refused for everybody (04.12.2026): no redirect and no cookie, for crawlers and for ordinary browsers.
+  for (const ua of ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36", "Mozilla/5.0 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.4; +https://openai.com/gptbot)", "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)"]) {
     const b = (await sprachWechsel(new Request("https://x/sprache?zu=en&weiter=/preise", { headers: { "user-agent": ua } })))!;
     assert.equal(b.status, 404, ua);
     assert.equal(b.headers.get("set-cookie"), null);

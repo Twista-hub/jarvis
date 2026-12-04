@@ -1,7 +1,7 @@
 // Spanish (Spain) translation of the legal pages (rechtliches.ts) for visitors with app language es. Translation for information;
 // the German version is binding (said on every page, with a link to it). Keep both in step: every change to the German
 // text needs the same change here (test/rechtliches-es.test.ts compares the section counts).
-import { escape } from "./seite.ts";
+import { escape, sprachHinweis } from "./seite.ts";
 import { FIRMA } from "./rechtliches.ts";
 
 const anschrift = () => `${escape(FIRMA.name)}, ${escape(FIRMA.firma)}<br>${escape(FIRMA.strasse)}<br>${escape(FIRMA.ort)}, Alemania`;
@@ -9,7 +9,7 @@ const mail = () => `<a href="mailto:${FIRMA.email}">${FIRMA.email}</a>`;
 
 /** Note on top of every Spanish legal page, with the link to the binding German version. */
 export function hinweisDeutschEs(pfad: string): string {
-  return `<p class="hinweis">Traducción facilitada únicamente a título informativo. Solo es vinculante la <a href="/sprache?zu=de&amp;weiter=${encodeURIComponent(pfad)}" hreflang="de" lang="de">versión alemana</a>.</p>`;
+  return sprachHinweis("Traducción facilitada únicamente a título informativo. Solo es vinculante la ", "versión alemana", ".", pfad);
 }
 
 export function impressumEs(): string {

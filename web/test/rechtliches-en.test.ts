@@ -18,6 +18,6 @@ test("Rechtsseiten Englisch: gleicher Aufbau wie die deutsche Fassung", () => {
   assert.match(nutzungsbedingungenEn(), /§ 14 BGB/);
   assert.match(impressumEn(), /Generalitat de Catalunya/);
   assert.match(impressum(), /Generalitat de Catalunya/);
-  assert.match(hinweisDeutschEn("/datenschutz"), /href="\/sprache\?zu=de&amp;weiter=%2Fdatenschutz"[^>]*>German version<\/a>/);
+  assert.match(hinweisDeutschEn("/datenschutz"), /<form method="post" action="\/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="\/datenschutz">[^<]*<button lang="de">German version<\/button>/);
   assert.deepEqual(Object.keys(RECHT_EN).sort(), ["/avv", "/datenschutz", "/impressum", "/nutzungsbedingungen"]);
 });

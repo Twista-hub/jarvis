@@ -3,7 +3,7 @@
 // data (DILA, Licence Ouverte 2.0, source named on every page). Live numbers: alarm/boamp_bestand.py stores the BOAMP
 // calls for tenders twice a day, the background cache counts them per trade (rpc metier_statistik, CPV prefixes
 // "praefixe", the same list as in migration 20261102130000). The pages are always French (header x-jv-sprache).
-import { escape, seite } from "./seite.ts";
+import { escape, seite, sprachKnoepfe } from "./seite.ts";
 import type { Statistik } from "./gewerke.ts";
 import { alternativen } from "./gewerke-sprachen.ts";
 
@@ -61,7 +61,7 @@ export const METIERS: Metier[] = [
 
 const LISTE = "/fr/appels-d-offres";
 const QUELLE = `<p class="klein">Source : BOAMP, DILA (Licence Ouverte 2.0). Crewtender est un service privé de WP Digital Ranger, pas un organisme public.</p>`;
-const KNOEPFE = `<div class="knopf-zeile"><a class="knopf" href="/sprache?zu=fr&amp;weiter=%2Fregistrieren">Trouver gratuitement des marchés adaptés</a><a class="knopf zweit" href="/sprache?zu=fr&amp;weiter=%2Fdemo">🎬 Voir la démo</a></div>`;
+const KNOEPFE = sprachKnoepfe("fr", [["/registrieren", "Trouver gratuitement des marchés adaptés"], ["/demo", "🎬 Voir la démo", true]]);
 
 const zahl = (n: number) => n.toLocaleString("fr-FR");
 const datum = (d: string | null) => d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" }) : "";

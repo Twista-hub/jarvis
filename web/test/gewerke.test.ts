@@ -40,7 +40,8 @@ test("Französische Gewerke-Seiten: Inhalt, Quelle, hreflang, Sitemap, immer Fra
   assert.match(html, /<h1>Appels d&#39;offres publics de nettoyage/);
   assert.match(html, /Source : BOAMP, DILA \(Licence Ouverte 2\.0\)/);
   assert.match(html, /"@type":"FAQPage","inLanguage":"fr"/);
-  assert.match(html, /href="\/sprache\?zu=fr&amp;weiter=%2Fregistrieren"/);
+  assert.match(html, /<input type="hidden" name="zu" value="fr"><button class="knopf" name="weiter" value="\/registrieren">Trouver gratuitement des marchés adaptés<\/button><button class="knopf zweit" name="weiter" value="\/demo">/);
+  assert.doesNotMatch(html, /href="\/sprache/, "keine Links mehr auf die Sprachumschaltung");
   assert.doesNotMatch(html, /href="\/fr\/appels-d-offres\/nettoyage"/, "nicht auf sich selbst verlinken");
   assert.match(uebersichtMetiers(), /href="\/fr\/appels-d-offres\/interim-travail-temporaire"/);
   const antwort = (h: string) => new Response(h, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });

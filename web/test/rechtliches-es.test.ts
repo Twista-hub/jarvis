@@ -13,6 +13,6 @@ test("Rechtsseiten Spanisch: gleicher Aufbau wie die deutsche Fassung", () => {
   assert.match(datenschutzEs(), /jv_einfuehrung/);
   assert.match(impressumEs(), /Generalitat de Catalunya/);
   assert.match(impressum(), /Generalitat de Catalunya/);
-  assert.match(hinweisDeutschEs("/datenschutz"), /href="\/sprache\?zu=de&amp;weiter=%2Fdatenschutz"[^>]*>versión alemana<\/a>/);
+  assert.match(hinweisDeutschEs("/datenschutz"), /<form method="post" action="\/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="\/datenschutz">[^<]*<button lang="de">versión alemana<\/button>/);
   assert.deepEqual(Object.keys(RECHT_ES).sort(), ["/avv", "/datenschutz", "/impressum", "/nutzungsbedingungen"]);
 });

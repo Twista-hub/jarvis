@@ -31,7 +31,8 @@ test("Polnische Gewerke-Seiten: Sprache, Zahlen, nur BZP-Links", async () => {
   const pl = LAENDER.find((l) => l.code === "pl")!;
   const html = brancheSeite(pl, pl.branchen[0]);
   assert.match(html, /"@type":"FAQPage","inLanguage":"pl"/);
-  assert.match(html, /href="\/sprache\?zu=pl&amp;weiter=%2Fregistrieren"/);
+  assert.match(html, /<form method="post" action="\/sprache" class="knopf-zeile sprach-knoepfe"><input type="hidden" name="zu" value="pl"><button class="knopf" name="weiter" value="\/registrieren">/);
+  assert.doesNotMatch(html, /href="\/sprache/, "keine Links mehr auf die Sprachumschaltung");
   assert.doesNotMatch(html, /href="\/pl\/przetargi\/sprzatanie"/, "nicht auf sich selbst verlinken");
   assert.match(html, /Biuletyn Zamówień Publicznych/);
   assert.match(landUebersicht(pl), /href="\/pl\/przetargi\/praca-tymczasowa"/);
