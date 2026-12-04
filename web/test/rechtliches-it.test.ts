@@ -13,6 +13,6 @@ test("Rechtsseiten Italienisch: gleicher Aufbau wie die deutsche Fassung", () =>
   assert.match(datenschutzIt(), /jv_einfuehrung/);
   assert.match(impressumIt(), /Generalitat de Catalunya/);
   assert.match(impressum(), /Generalitat de Catalunya/);
-  assert.match(hinweisDeutschIt("/datenschutz"), /href="\/sprache\?zu=de&amp;weiter=%2Fdatenschutz"[^>]*>versione tedesca<\/a>/);
+  assert.match(hinweisDeutschIt("/datenschutz"), /<form method="post" action="\/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="\/datenschutz">[^<]*<button lang="de">versione tedesca<\/button>/);
   assert.deepEqual(Object.keys(RECHT_IT).sort(), ["/avv", "/datenschutz", "/impressum", "/nutzungsbedingungen"]);
 });

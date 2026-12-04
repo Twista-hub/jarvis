@@ -14,5 +14,5 @@ test("Rechtsseiten Französisch: gleicher Aufbau wie die deutsche Fassung", () =
   assert.match(datenschutz(), /jv_einfuehrung/);
   assert.match(impressumFr(), /BOAMP, DILA/);
   assert.match(impressum(), /BOAMP, DILA/);
-  assert.match(hinweisDeutsch("/datenschutz"), /href="\/sprache\?zu=de&amp;weiter=%2Fdatenschutz"[^>]*>version allemande<\/a> fait foi/);
+  assert.match(hinweisDeutsch("/datenschutz"), /<form method="post" action="\/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="\/datenschutz">[^<]*<button lang="de">version allemande<\/button> fait foi/);
 });

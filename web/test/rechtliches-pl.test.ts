@@ -13,6 +13,6 @@ test("Rechtsseiten Polnisch: gleicher Aufbau wie die deutsche Fassung", () => {
   assert.match(datenschutzPl(), /jv_einfuehrung/);
   assert.match(impressumPl(), /Biuletyn Zamówień Publicznych/);
   assert.match(impressum(), /Biuletyn Zamówień Publicznych/);
-  assert.match(hinweisDeutschPl("/datenschutz"), /href="\/sprache\?zu=de&amp;weiter=%2Fdatenschutz"[^>]*>wersja niemiecka<\/a>/);
+  assert.match(hinweisDeutschPl("/datenschutz"), /<form method="post" action="\/sprache" class="hinweis sprach-hinweis"><input type="hidden" name="zu" value="de"><input type="hidden" name="weiter" value="\/datenschutz">[^<]*<button lang="de">wersja niemiecka<\/button>/);
   assert.deepEqual(Object.keys(RECHT_PL).sort(), ["/avv", "/datenschutz", "/impressum", "/nutzungsbedingungen"]);
 });

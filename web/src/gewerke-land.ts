@@ -3,7 +3,7 @@
 // Live numbers: alarm/ausland_bestand.py stores the BZP notices (Poland) and the Catalan calls for tenders (Spain) twice a
 // day, the background cache counts them per trade (rpc land_statistik, CPV prefixes "praefixe", the same list as in
 // migration 20261102150000). Sources are named on every page. The pages keep their language (header x-jv-sprache).
-import { escape, seite } from "./seite.ts";
+import { escape, seite, sprachKnoepfe } from "./seite.ts";
 import type { Statistik } from "./gewerke.ts";
 import { alternativen, LISTEN, SLUGS } from "./gewerke-sprachen.ts";
 
@@ -228,7 +228,7 @@ const IT: Land = {
 export const LAENDER: Land[] = [PL, ES, IT];
 
 const slug = (l: Land, br: Branche) => SLUGS[br.de][l.code];
-const knoepfe = (l: Land) => `<div class="knopf-zeile"><a class="knopf" href="/sprache?zu=${l.code}&amp;weiter=%2Fregistrieren">${escape(l.registrieren)}</a><a class="knopf zweit" href="/sprache?zu=${l.code}&amp;weiter=%2Fdemo">${escape(l.demo)}</a></div>`;
+const knoepfe = (l: Land) => sprachKnoepfe(l.code, [["/registrieren", l.registrieren], ["/demo", l.demo, true]]);
 const zahl = (l: Land, n: number) => n.toLocaleString(l.locale);
 const datum = (l: Land, d: string | null) => d ? new Date(d).toLocaleDateString(l.locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: l.zone }) : "";
 

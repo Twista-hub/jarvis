@@ -1,7 +1,7 @@
 // Polish translation of the legal pages (rechtliches.ts) for visitors with app language pl. Translation for information;
 // the German version is binding (said on every page, with a link to it). Keep both in step: every change to the German
 // text needs the same change here (test/rechtliches-pl.test.ts compares the section counts).
-import { escape } from "./seite.ts";
+import { escape, sprachHinweis } from "./seite.ts";
 import { FIRMA } from "./rechtliches.ts";
 
 const anschrift = () => `${escape(FIRMA.name)}, ${escape(FIRMA.firma)}<br>${escape(FIRMA.strasse)}<br>${escape(FIRMA.ort)}, Niemcy`;
@@ -9,7 +9,7 @@ const mail = () => `<a href="mailto:${FIRMA.email}">${FIRMA.email}</a>`;
 
 /** Note on top of every Polish legal page, with the link to the binding German version. */
 export function hinweisDeutschPl(pfad: string): string {
-  return `<p class="hinweis">Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca jest jedynie <a href="/sprache?zu=de&amp;weiter=${encodeURIComponent(pfad)}" hreflang="de" lang="de">wersja niemiecka</a>.</p>`;
+  return sprachHinweis("Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca jest jedynie ", "wersja niemiecka", ".", pfad);
 }
 
 export function impressumPl(): string {

@@ -1,7 +1,7 @@
 // French translation of the legal pages (rechtliches.ts) for visitors with app language fr. Translation for information;
 // the German version is binding (said on every page, with a link to it). Keep both in step: every change to the German
 // text needs the same change here (test/rechtliches-fr.test.ts compares the section counts).
-import { escape } from "./seite.ts";
+import { escape, sprachHinweis } from "./seite.ts";
 import { FIRMA } from "./rechtliches.ts";
 
 const anschrift = () => `${escape(FIRMA.name)}, ${escape(FIRMA.firma)}<br>${escape(FIRMA.strasse)}<br>${escape(FIRMA.ort)}, Allemagne`;
@@ -9,7 +9,7 @@ const mail = () => `<a href="mailto:${FIRMA.email}">${FIRMA.email}</a>`;
 
 /** Note on top of every French legal page, with the link to the binding German version. */
 export function hinweisDeutsch(pfad: string): string {
-  return `<p class="hinweis">Traduction fournie à titre d'information. Seule la <a href="/sprache?zu=de&amp;weiter=${encodeURIComponent(pfad)}" hreflang="de" lang="de">version allemande</a> fait foi.</p>`;
+  return sprachHinweis("Traduction fournie à titre d'information. Seule la ", "version allemande", " fait foi.", pfad);
 }
 
 export function impressumFr(): string {
