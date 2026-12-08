@@ -1,5 +1,8 @@
-# Sends one approved request from docs/anfragen/ via kontakt@wpdigitalranger.com (copy to kontakt@ as Bcc).
-# Only for requests Benjamin approved (CLAUDE.md). Without senden=JA it only shows the mail (dry run).
+# Sends one approved mail via kontakt@wpdigitalranger.com (copy to kontakt@ as Bcc).
+# Only for mails Benjamin approved (CLAUDE.md). Without senden=JA it only shows the mail (dry run).
+# datei=eingabe: recipient, subject and text come from the inputs below (texts live in the private project), so no
+# third-party address ends up in this public repository. They reach the script as environment variables, never
+# pasted into the command line.
 name: Anfrage senden
 
 on:
@@ -7,7 +10,16 @@ on:
     inputs:
       datei:
         type: choice
-        options: [placsp-anfrage, tenderned-anfrage]
+        options: [eingabe, placsp-anfrage, tenderned-anfrage]
+      an:
+        description: "nur bei eingabe: Empfänger"
+        default: ""
+      betreff:
+        description: "nur bei eingabe: Betreff"
+        default: ""
+      text:
+        description: "nur bei eingabe: Text"
+        default: ""
       senden:
         description: "JA = wirklich senden"
         default: "nein"
@@ -21,4 +33,13 @@ jobs:
       - name: Senden
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-        run: python3 alarm/anfrage_senden.py "docs/anfragen/${{ inputs.datei }}.md" ${{ inputs.senden == 'JA' && ' ' || '--probe' }}
+          DATEI: ${{ inputs.datei }}
+          AN: ${{ inputs.an }}
+          BETREFF: ${{ inputs.betreff }}
+          TEXT: ${{ inputs.text }}
+          SENDEN: ${{ inputs.senden }}
+        run: |
+          probe="--probe"
+          if [ "$SENDEN" = "JA" ]; then probe=""; fi
+          if [ "$DATEI" = "eingabe" ]; then ziel="eingabe"; else ziel="docs/anfragen/$DATEI.md"; fi
+          python3 alarm/anfrage_senden.py "$ziel" $probe
