@@ -117,7 +117,7 @@ test("Sitemap mit Reserve: Datenbank antwortet nicht → letzte gute Fassung, so
     const erst = await seoSeiten(new Request("https://crewtender.eu/sitemap-auftraggeber.xml"), env, "https://crewtender.eu", html);
     assert.equal(erst?.status, 200);
     await Promise.all(warten);
-    ablage.delete("https://crewtender.eu/sitemap-auftraggeber.xml?v=3");
+    ablage.delete("https://crewtender.eu/sitemap-auftraggeber.xml?v=4");
     ok = false;
     const reserve = await seoSeiten(new Request("https://crewtender.eu/sitemap-auftraggeber.xml"), env, "https://crewtender.eu", html);
     assert.equal(reserve?.status, 200);

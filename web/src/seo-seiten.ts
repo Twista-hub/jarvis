@@ -165,13 +165,13 @@ export async function seoSeiten(request: Request, env: SeoEnv, adresse: string, 
     return new Response(text, { headers: { "content-type": "application/xml; charset=utf-8" } });
   }, 21600);
   if (url.pathname === "/sitemap-ausschreibungen.xml") return sitemap("/sitemap-ausschreibungen.xml?v=3", "sitemap_ausschreibungen_json", (z) => sitemapAusschreibungen(adresse, z.map(([id, datum]) => ({ id, datum }))));
-  if (url.pathname === "/sitemap-auftraggeber.xml") return sitemap("/sitemap-auftraggeber.xml?v=3", "sitemap_auftraggeber_json", (z) => sitemapAuftraggeber(adresse, z));
+  if (url.pathname === "/sitemap-auftraggeber.xml") return sitemap("/sitemap-auftraggeber.xml?v=4", "sitemap_auftraggeber_json", (z) => sitemapAuftraggeber(adresse, z));
   const gl = url.pathname.match(/^\/ausschreibungen\/([a-z-]+)\/([a-z-]+)\/?$/);
   if (gl) {
     const g = GEWERKE.find((x) => x.slug === gl[1]), l = BUNDESLAENDER.find((x) => x.slug === gl[2]);
     if (!g) return new Response(null, { status: 301, headers: { location: "/ausschreibungen" } });
     if (!l) return new Response(null, { status: 301, headers: { location: `/ausschreibungen/${g.slug}` } });
-    return gecacht(`/ausschreibungen/${g.slug}/${l.slug}?v=3`, async () => {
+    return gecacht(`/ausschreibungen/${g.slug}/${l.slug}?v=4`, async () => {
       const s = await rpc<Statistik>(env, "gewerk_land_statistik", { praefixe: g.cpv, land: l.nuts });
       const titel = `Ausschreibungen ${g.name} ${l.name}`;
       const beschreibung = `Öffentliche Ausschreibungen ${g.name} ${l.im}${g.berufe.length ? ` für ${aufzaehlen(g.berufe.slice(0, 2))}` : ""}: ${s?.monat ? `${zahl(s.monat)} in den letzten 30 Tagen, ${zahl(s.offen ?? 0)} offen. ` : ""}Crewtender findet täglich die passenden Aufträge für deinen Betrieb.`;
@@ -184,7 +184,7 @@ export async function seoSeiten(request: Request, env: SeoEnv, adresse: string, 
   if (ag) {
     const id = ag[1];
     if (!/^[a-z0-9-]{1,150}$/.test(id)) return new Response(seite("Nicht gefunden", `<p>Diesen Auftraggeber kennt Crewtender nicht. <a href="/ausschreibungen">Aktuelle Ausschreibungen nach Gewerk</a></p>`), { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
-    return gecacht(`${auftraggeberLink(id)}?v=3`, async () => {
+    return gecacht(`${auftraggeberLink(id)}?v=4`, async () => {
       const a = await rpc<Auftraggeber | null>(env, "auftraggeber_oeffentlich", { a: id });
       if (!a) return new Response(seite("Nicht gefunden", `<p>Diesen Auftraggeber kennt Crewtender nicht. <a href="/ausschreibungen">Aktuelle Ausschreibungen nach Gewerk</a></p>`), { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
       const name = personenMaskieren(a.name);
