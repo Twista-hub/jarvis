@@ -5,7 +5,7 @@ import { fragen } from "./fragen.ts";
 import { textSymbole } from "./symbole.ts";
 import { stripeWebhook } from "./stripe.ts";
 import { preise } from "./preise.ts";
-import { START_BESCHREIBUNG, START_JSONLD, istVorschauRoboter, ogErgaenzen, seoKopf, vorschauBild } from "./seo.ts";
+import { START_BESCHREIBUNG, startJsonld, istVorschauRoboter, ogErgaenzen, seoKopf, vorschauBild } from "./seo.ts";
 import kunden from "../kunden.json";
 import { BRANCHEN_VORLAGEN, euro, FELDER, losStunden, felderHtml, fmt, kalkulationCsv, MINDESTLOHN, laufzeitFaktor, preisGrafik, rechnen, runden, vergleichsWorte, STANDARD, szenarien, tarifSchnellwahl, zahl, zuschlagVergleich, vorlageFuerBereich, type Boden, type Eingaben, type Los, type LosWerte, type Zuschlag } from "./kalkulation";
 import profile from "../../alarm/profile.json";
@@ -80,6 +80,7 @@ import { betreiberPartner, partnerOeffentlich } from "./partnerprogramm.ts";
 import { suchAbo } from "./suchabo.ts";
 import { appStart, inAndroidApp } from "./android.ts";
 import { seoSeiten } from "./seo-seiten.ts";
+import { PLAENE } from "./plaene.ts";
 import { herkunftWeitergeben, kurzlink } from "./herkunft.ts";
 import { besuchZaehlen, darfZaehlen, zaehlung } from "./zaehler.ts";
 import { demo } from "./demo.ts";
@@ -204,7 +205,12 @@ function darstellen(request: Request, r: Response): Response {
   const fest = r.headers.get("x-jv-sprache");
   // A link preview cannot follow the language of the person who will see it: the card is built once, when the link is
   // sent. So preview robots get our pages as they are written, in German, instead of a half translated English version.
-  const sprache = (APP_SPRACHEN as readonly string[]).includes(fest ?? "") ? fest as AppSprache : istVorschauRoboter(request) ? "de" : appSprache(request);
+  // The same holds for search engines and AI crawlers: they send neither a language nor a cookie, and got the German
+  // pages as "English" with a half translated frame (menu, "Deadline", "Frequently asked questions") around German
+  // text (found 08.12.2026). A request without any language information now gets the page as written; browsers
+  // always send their language, so people still see the page in theirs.
+  const ohneSprache = !request.headers.get("accept-language") && !/(?:^|;\s*)jv_psprache=/.test(request.headers.get("cookie") ?? "");
+  const sprache = (APP_SPRACHEN as readonly string[]).includes(fest ?? "") ? fest as AppSprache : istVorschauRoboter(request) || ohneSprache ? "de" : appSprache(request);
   const url = new URL(request.url);
   const pfad = `${url.pathname}${url.search}`;
   const body = new Response(r.body).text();
@@ -282,7 +288,7 @@ async function verarbeitenRoh(request: Request, env: Env): Promise<Response> {
     if (rn) return rn;
     const fragenSeite = await fragen(request, ADRESSE, (h) => html(h), () => startZahlen(env));
     if (fragenSeite) return fragenSeite;
-    const gw = await gewerke(request, env, ADRESSE, (h) => html(h));
+    const gw = await gewerke(request, env, ADRESSE, (h) => html(h), () => startZahlen(env));
     if (gw) return gw;
     const fr = await metiers(request, env, ADRESSE, (h) => html(h));
     if (fr) return fr;
@@ -758,7 +764,7 @@ async function landesStart(request: Request, url: URL, ausAdresse: string | unde
   const body = deutsch ? `${zusatz}${landWahl(b, false)}<p class="klein">${keineBehoerde("de")}</p>` : l.inhalt;
   const titel = deutsch ? "Crewtender – Ausschreibungen finden, mit Tariflohn kalkulieren, Team planen" : l.titel;
   const beschreibung = deutsch ? START_BESCHREIBUNG : l.beschreibung;
-  const r = html(kopfZeile(seite(titel, body), b.sprache).replace('<html lang="de"', `<html lang="${b.sprache}"`).replace("</title>", `</title>${l.kopf}${seoKopf({ beschreibung, url: kanonisch(b, ADRESSE), jsonld: START_JSONLD })}`));
+  const r = html(kopfZeile(seite(titel, body), b.sprache).replace('<html lang="de"', `<html lang="${b.sprache}"`).replace("</title>", `</title>${l.kopf}${seoKopf({ beschreibung, url: kanonisch(b, ADRESSE), jsonld: startJsonld(PLAENE) })}`));
   r.headers.delete("x-robots-tag");
   r.headers.set("vary", "cookie, accept-language");
   r.headers.set("cache-control", "private, no-store");

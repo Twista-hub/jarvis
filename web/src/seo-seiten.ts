@@ -5,6 +5,7 @@
 // Facts only from the public notices (CC0); contact names are masked, winners are never named.
 import { escape, markdown, seite } from "./seite.ts";
 import { KI_KENNUNG } from "./ki-kennung.ts";
+import { brotkrumen, ortKurz } from "./seo.ts";
 import { personenMaskieren } from "./datensparsam.ts";
 import { aufzaehlen, GEWERKE, type Statistik } from "./gewerke.ts";
 import { BUNDESLAENDER, landAusOrt, type Bundesland } from "./nuts.ts";
@@ -36,7 +37,7 @@ export function gewerkLandSeite(g: (typeof GEWERKE)[number], l: Bundesland, s: S
 ${g.berufe.length ? `<p>Diese Seite ist für ${escape(aufzaehlen(g.berufe))} ${escape(l.im)}, die öffentliche Aufträge suchen.</p>` : ""}
 ${n ? `<div class="gewerk-zahlen"><div><strong>${zahl(n)}</strong><span>Ausschreibungen ${escape(l.im)} in den letzten 30 Tagen</span></div>${s?.offen ? `<div><strong>${zahl(s.offen)}</strong><span>davon noch offen</span></div>` : ""}</div>` : `<p class="hinweis">Zurzeit gibt es ${escape(l.im)} keine neue Ausschreibung in diesem Gewerk. Crewtender meldet dir die nächste automatisch.</p>`}
 <div class="knopf-zeile"><a class="knopf" href="/registrieren">Kostenlos passende Aufträge ${escape(l.im)} finden</a><a class="knopf zweit" href="/demo">🎬 Demo ansehen</a></div>
-${beispiele.length ? `<h2>Aktuelle Ausschreibungen ${escape(l.im)}</h2><ul class="kontakt-liste gewerk-beispiele">${beispiele.map((b) => `<li><div>${b.id ? `<a href="${ausschreibungLink(b.id)}"><strong>${escape(b.titel)}</strong></a>` : `<strong>${escape(b.titel)}</strong>`}<span class="klein">${escape([b.auftraggeber, b.ort].filter(Boolean).join(" · "))}${b.frist ? ` · Frist ${datum(b.frist)}` : ""}</span></div></li>`).join("")}</ul><p class="klein">Quelle: amtliche Bekanntmachungen. In Crewtender bekommst du nur die Ausschreibungen, die zu deiner Firma und deinem Umkreis passen, mit Bewertung und Steckbrief.</p>` : ""}
+${beispiele.length ? `<h2>Aktuelle Ausschreibungen ${escape(l.im)}</h2><ul class="kontakt-liste gewerk-beispiele">${beispiele.map((b) => `<li><div>${b.id ? `<a href="${ausschreibungLink(b.id)}"><strong>${escape(b.titel)}</strong></a>` : `<strong>${escape(b.titel)}</strong>`}<span class="klein">${escape([b.auftraggeber, b.ort && ortKurz(b.ort)].filter(Boolean).join(" · "))}${b.frist ? ` · Frist ${datum(b.frist)}` : ""}</span></div></li>`).join("")}</ul><p class="klein">Quelle: amtliche Bekanntmachungen. In Crewtender bekommst du nur die Ausschreibungen, die zu deiner Firma und deinem Umkreis passen, mit Bewertung und Steckbrief.</p>` : ""}
 <h2>So hilft Crewtender</h2>
 <ul>${g.vorteile.map((v) => `<li>${escape(v)}</li>`).join("")}<li>Jeden Morgen die neuen Treffer mit Punkten von 1 bis 10 und einem Satz, warum sie passen</li></ul>
 <h2>Häufige Fragen</h2>
@@ -45,7 +46,8 @@ ${fragen.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)
 <nav class="ordner-chips gewerk-liste" aria-label="Andere Bundesländer">${BUNDESLAENDER.filter((x) => x.slug !== l.slug).map((x) => `<a href="/ausschreibungen/${g.slug}/${x.slug}">${escape(x.name)}</a>`).join("")}</nav>
 <h2>Andere Gewerke ${escape(l.im)}</h2>
 <nav class="ordner-chips gewerk-liste" aria-label="Andere Gewerke">${GEWERKE.filter((x) => x.slug !== g.slug).map((x) => `<a href="/ausschreibungen/${x.slug}/${l.slug}">${escape(x.name)}</a>`).join("")}</nav>
-<script type="application/ld+json">${jsonld}</script>`;
+<script type="application/ld+json">${jsonld}</script>
+${brotkrumen([["Ausschreibungen", "/ausschreibungen"], [g.name, `/ausschreibungen/${g.slug}`], [l.name, `/ausschreibungen/${g.slug}/${l.slug}`]])}`;
 }
 
 export type Eintrag = { id: string; titel: string; auftraggeber?: string; auftraggeber_id?: string | null; auftraggeber_seite?: string | null; ort?: string; frist: string | null; link: string; status?: string; quelle?: string; quell_datum?: string; beschreibung?: string; cpv?: string[]; lose?: string[]; steckbrief: string | null };
@@ -60,7 +62,7 @@ export function istOffen(e: Pick<Eintrag, "frist" | "status" | "quell_datum">, j
 export function ausschreibungSeite(e: Eintrag, jetzt = Date.now()): string {
   const offen = istOffen(e, jetzt);
   const l = landAusOrt(e.ort), g = gewerkAusCpv(e.cpv);
-  const fakten = [e.auftraggeber && `<li>🏛️ ${e.auftraggeber_seite ? `<a href="${auftraggeberLink(e.auftraggeber_seite)}">${escape(e.auftraggeber)}</a>` : escape(e.auftraggeber)}</li>`, e.ort && `<li>📍 ${escape(e.ort)}</li>`, e.frist && `<li>⏰ Angebotsfrist ${datum(e.frist)}</li>`, e.quell_datum && `<li>📅 veröffentlicht ${datum(e.quell_datum)}</li>`].filter(Boolean).join("");
+  const fakten = [e.auftraggeber && `<li>🏛️ ${e.auftraggeber_seite ? `<a href="${auftraggeberLink(e.auftraggeber_seite)}">${escape(e.auftraggeber)}</a>` : escape(e.auftraggeber)}</li>`, e.ort && `<li>📍 ${escape(ortKurz(e.ort))}</li>`, e.frist && `<li>⏰ Angebotsfrist ${datum(e.frist)}</li>`, e.quell_datum && `<li>📅 veröffentlicht ${datum(e.quell_datum)}</li>`].filter(Boolean).join("");
   const lose = e.lose?.filter(Boolean).length ? `<h2>Lose</h2><ul>${e.lose.filter(Boolean).map((x) => `<li>${escape(personenMaskieren(x))}</li>`).join("")}</ul>` : "";
   const text = e.beschreibung ? `<h2>Beschreibung (aus der Bekanntmachung)</h2>${personenMaskieren(e.beschreibung).split(/\n{2,}/).slice(0, 8).map((x) => `<p>${escape(x)}</p>`).join("")}` : "";
   const brief = e.steckbrief ? `<h2>Steckbrief</h2><div class="steckbrief-karte" data-ki-erstellt="true" data-ki-anbieter="Anthropic Claude">${KI_KENNUNG}${markdown(personenMaskieren(e.steckbrief))}</div>` : "";
@@ -73,11 +75,12 @@ ${e.link ? `<p><a class="knopf zweit" href="${escape(e.link)}" rel="noopener nof
 ${brief || text}${brief ? "" : lose}
 <aside class="hinweis demo-ki">🤖 <strong>Passt das zu deiner Firma?</strong> Crewtender bewertet jeden Morgen alle neuen Ausschreibungen für deine Firma (1–10 Punkte mit Begründung), erinnert an Fristen und schreibt Steckbriefe aus den Vergabeunterlagen. <a class="knopf" href="/registrieren">Kostenlos registrieren</a></aside>
 ${weiter ? `<nav class="ordner-chips gewerk-liste" aria-label="Ähnliche Ausschreibungen">${weiter}</nav>` : ""}
+${brotkrumen([["Ausschreibungen", "/ausschreibungen"], ...(g ? [[g.name, `/ausschreibungen/${g.slug}`] as [string, string]] : []), ...(g && l ? [[l.name, `/ausschreibungen/${g.slug}/${l.slug}`] as [string, string]] : []), [e.titel, ausschreibungLink(e.id)]])}
 <p class="klein">Quelle: ${e.quelle === "bks" ? "Bekanntmachungsservice des Bundes (oeffentlichevergabe.de), Lizenz CC0" : "amtliche Bekanntmachung"}. Namen von Ansprechpersonen blendet Crewtender aus. Maßgeblich sind allein die Unterlagen der Vergabestelle.</p>`;
 }
 
 export function beschreibungMeta(e: Eintrag): string {
-  const teile = [e.auftraggeber, e.ort?.replace(/\s*DE[0-9A-G][0-9A-Z]{0,3}\b/g, "").replace(/\s*·\s*$/, "").trim(), e.frist ? `Frist ${datum(e.frist)}` : ""].filter(Boolean);
+  const teile = [e.auftraggeber, e.ort && ortKurz(e.ort).replace(/\s*DE[0-9A-G][0-9A-Z]{0,3}\b/g, "").replace(/\s*·\s*$/, "").trim(), e.frist ? `Frist ${datum(e.frist)}` : ""].filter(Boolean);
   return `Öffentliche Ausschreibung: ${e.titel}. ${teile.join(" · ")}. Mit Crewtender passende Ausschreibungen jeden Morgen erhalten.`.slice(0, 300);
 }
 
@@ -92,6 +95,9 @@ export type Auftraggeber = {
   cpv: string[];
 };
 const euro = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+/** Authority pages are indexed (and in the sitemap, see migration 20261208010000) from this many notices in 12 months:
+ * with one or two the page only repeats the tender pages (08.12.2026, 14,566 addresses "discovered – not indexed"). */
+export const AUFTRAGGEBER_MINDESTENS = 3;
 const STATUS: Record<string, string> = { vergeben: "vergeben", aufgehoben: "aufgehoben", offen: "Frist abgelaufen", unbekannt: "Frist abgelaufen" };
 
 /** Public page of a contracting authority: open and past tenders, no winners' names, no contact persons. */
@@ -114,6 +120,7 @@ ${offen}
 <aside class="hinweis demo-ki">🏛️ <strong>Für ${escape(name)} arbeiten?</strong> Mit Crewtender folgst du einzelnen Auftraggebern: Jede neue Ausschreibung kommt am nächsten Morgen per Mail, mit Bewertung, Frist und Steckbrief. <a class="knopf" href="/registrieren">Kostenlos registrieren</a></aside>
 ${frueher}
 ${weiter ? `<h2>Passende Gewerke</h2><nav class="ordner-chips gewerk-liste" aria-label="Gewerke">${weiter}</nav>` : ""}
+${brotkrumen([["Ausschreibungen", "/ausschreibungen"], [name, auftraggeberLink(a.id)]])}
 <p class="klein">Quelle: Bekanntmachungsservice des Bundes (oeffentlichevergabe.de), Lizenz CC0. Crewtender nennt keine Bieter und keine Ansprechpersonen. Maßgeblich sind allein die Unterlagen der Vergabestelle.</p>`;
 }
 
@@ -182,7 +189,7 @@ export async function seoSeiten(request: Request, env: SeoEnv, adresse: string, 
       if (!a) return new Response(seite("Nicht gefunden", `<p>Diesen Auftraggeber kennt Crewtender nicht. <a href="/ausschreibungen">Aktuelle Ausschreibungen nach Gewerk</a></p>`), { status: 404, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
       const name = personenMaskieren(a.name);
       const beschreibung = `${name}: ${zahl(a.offen_anzahl)} offene und ${zahl(a.jahr)} Ausschreibungen in den letzten 12 Monaten. Frühere Aufträge, Zuschlagswerte und Vertragsenden. Neue Ausschreibungen mit Crewtender per Mail.`.slice(0, 300);
-      const r = antwort(meta(seite(`Ausschreibungen ${name}`, auftraggeberSeite(a)), beschreibung, `${adresse}${auftraggeberLink(a.id)}`, a.jahr ? "" : "noindex, follow"));
+      const r = antwort(meta(seite(`Ausschreibungen ${name}`, auftraggeberSeite(a)), beschreibung, `${adresse}${auftraggeberLink(a.id)}`, a.jahr >= AUFTRAGGEBER_MINDESTENS ? "" : "noindex, follow"));
       r.headers.delete("x-robots-tag");
       return r;
     }, 3600);

@@ -4,6 +4,7 @@
 import { OG_BILD, OG_BILD_DE, OG_BILD_ES, OG_BILD_FR, OG_BILD_IT, OG_BILD_NL, OG_BILD_PL } from "./og-bild.ts";
 import { DIA_BILDER } from "./dia-bilder.ts";
 import { ICON_192, ICON_512 } from "./icons.ts";
+import { STIL_CSS, STIL_PFAD } from "./stil.ts";
 import { ARBEITSAUSWAHL_JS } from "./arbeitsauswahl-browser.ts";
 import { SUCH_AKTION_JS } from "./suchaktionen.ts";
 import { SUCHSTATUS_JS } from "./suchstatus.ts";
@@ -418,6 +419,8 @@ const DATEIEN: Record<string, [string, string | (() => Uint8Array)]> = {
 
 /** Static files of the app, or null. */
 export function statisch(pfad: string): Response | null {
+  // Style sheet: its name carries a checksum of the content, so browsers and the edge may keep it for a year.
+  if (pfad === STIL_PFAD) return new Response(STIL_CSS, { headers: { "content-type": "text/css; charset=utf-8", "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" } });
   const d = DATEIEN[pfad];
   if (!d) return null;
   const inhalt = typeof d[1] === "string" ? d[1] : d[1]();
@@ -428,5 +431,5 @@ export function statisch(pfad: string): Response | null {
 
 // Public pages additionally allow Cloudflare Web Analytics (beacon injected by Cloudflare, no cookies); the account
 // area keeps the strict policy, so logged-in pages are not measured.
-export const CSP_OEFFENTLICH = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'";
-export const CSP = "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'";
+export const CSP_OEFFENTLICH = "default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; img-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'";
+export const CSP = "default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'";

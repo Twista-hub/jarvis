@@ -8,9 +8,9 @@ const antwort = (h: string) => new Response(h, { headers: { "content-type": "tex
 const zahlen = async () => ({ offen: 12345, woche: 2100 });
 const holen = (pfad: string, z = zahlen) => fragen(new Request(`https://crewtender.eu${pfad}`), "https://crewtender.eu", antwort, z);
 
-test("Fragen: zehn Seiten mit eindeutigen Adressen, Antwort und Quellen", () => {
-  assert.equal(FRAGEN.length, 10);
-  assert.equal(new Set(FRAGEN.map((f) => f.slug)).size, 10);
+test("Fragen: elf Seiten mit eindeutigen Adressen, Antwort und Quellen", () => {
+  assert.equal(FRAGEN.length, 11);
+  assert.equal(new Set(FRAGEN.map((f) => f.slug)).size, 11);
   for (const f of FRAGEN) {
     assert.match(f.slug, /^[a-z0-9-]+$/);
     assert.ok(f.frage.endsWith("?"), f.slug);
@@ -20,7 +20,7 @@ test("Fragen: zehn Seiten mit eindeutigen Adressen, Antwort und Quellen", () => 
     assert.doesNotMatch(html, /undefined|NaN|\$\{/, f.slug);
     assert.match(html, /Kurz gesagt:/);
     assert.match(html, /keine Rechtsberatung/);
-    assert.equal((html.match(/href="\/fragen\/[a-z0-9-]+"/g) ?? []).length, 9, `${f.slug}: Links zu den anderen neun Fragen`);
+    assert.equal(new Set(html.match(/href="\/fragen\/[a-z0-9-]+"/g) ?? []).size, 10, `${f.slug}: Links zu den anderen zehn Fragen`);
     const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1]);
     assert.equal(ld["@type"], "FAQPage");
     assert.equal(ld.mainEntity[0].name, f.frage);
@@ -56,8 +56,32 @@ test("Fragen: geprüfte Zahlen (Stand 12.11.2026) und Rechenbeispiel aus dem Rec
 
 test("Fragen: Katalogzahlen nur, wenn sie da sind", () => {
   const f = FRAGEN.find((x) => x.slug === "ausschreibungen-finden")!;
-  assert.match(frageSeite(f, { zahlen: { offen: 12345, woche: 2100 } }), /<strong>12\.345 offene Ausschreibungen<\/strong> aus amtlichen Bekanntmachungen, 2\.100 davon/);
+  assert.match(frageSeite(f, { zahlen: { offen: 12345, woche: 2100 } }), /<strong>12\.345 offene Ausschreibungen<\/strong> aus amtlichen Bekanntmachungen, 2.100 neue/);
   assert.doesNotMatch(frageSeite(f, { zahlen: null }), /offene Ausschreibungen<\/strong>/);
+  // With the date of the calculation, so that an AI assistant can quote the number with its date.
+  assert.match(frageSeite(f, { zahlen: { offen: 12345, woche: 2100, stand: "2026-12-08T05:00:00Z" } }), /<p>Stand 08\.12\.2026: Im Katalog von Crewtender stehen <strong>12\.345/);
+});
+
+test("Fragen: Was kostet Crewtender? mit allen Plänen aus der Preisliste", async () => {
+  const f = FRAGEN.find((x) => x.slug === "was-kostet-crewtender")!;
+  assert.match(f.kurz, /ohne Konto kostenlos/);
+  assert.match(f.kurz, /Free 0 €, Basis 59 €, Pro 149 €, Business 399 €/);
+  assert.match(f.kurz, /30 Tage alle Pro-Funktionen, ohne Kreditkarte/);
+  const html = await (await holen("/fragen/was-kostet-crewtender"))!.text();
+  assert.match(html, /<td><strong>Pro<\/strong><\/td><td>149 €<\/td><td>1490 €<\/td>/);
+  assert.match(html, /§ 19 UStG/);
+  assert.match(html, /<title>Was kostet Crewtender\? Preise und Pläne<\/title>/, "Name steht schon im Titel, kein Zusatz");
+  assert.ok(f.suchTitel!.length <= 65);
+});
+
+test("llms.txt: kurze Antworten und aktuelle Zahlen mit Datum", () => {
+  const ohne = LLMS("https://crewtender.eu");
+  assert.match(ohne, /## Short answers\n\n- How do I find public tenders/);
+  assert.match(ohne, /- What does Crewtender cost\? The search is free without an account\. Plans per month: Free 0 €, Basis 59 €, Pro 149 €, Business 399 €/);
+  assert.doesNotMatch(ohne, /Current numbers/, "ohne Zahlen keine leere Zeile");
+  const mit = LLMS("https://crewtender.eu", { offen: 12345, woche: 2100, stand: "2026-12-08T05:00:00Z" });
+  assert.match(mit, /- Current numbers \(as of 08\.12\.2026\): 12,345 open public tenders from Germany in the catalogue, 2,100 of them published in the last 7 days\.\n/);
+  assert.doesNotMatch(mit, /undefined|NaN|\$\{/);
 });
 
 test("Fragen: Auslieferung, Übersicht, Sitemap und llms.txt", async () => {
@@ -75,7 +99,7 @@ test("Fragen: Auslieferung, Übersicht, Sitemap und llms.txt", async () => {
   await holen("/fragen/ausschreibungen-finden", async () => { abrufe++; return null; });
   assert.equal(abrufe, 1);
   const u = (await holen("/fragen"))!;
-  assert.equal((await u.text()).match(/class="standort-zeile" href="\/fragen\//g)?.length, 10);
+  assert.equal((await u.text()).match(/class="standort-zeile" href="\/fragen\//g)?.length, 11);
   assert.match(fragenUebersicht(), /Wie finde ich öffentliche Ausschreibungen für meine Firma\?/);
   assert.equal((await holen("/fragen/gibt-es-nicht"))!.status, 301);
   assert.equal(await holen("/preise"), null);
