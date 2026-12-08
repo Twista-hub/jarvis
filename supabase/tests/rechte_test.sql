@@ -2271,9 +2271,18 @@ select pruefe(public.auftraggeber_oeffentlich('gibt-es-nicht') is null and publi
 reset role;
 select jarvis_intern.sitemaps_aktualisieren();
 set role anon;
-select pruefe(public.sitemap_auftraggeber_json() @> '[["stadt-koeln"]]' and public.sitemap_auftraggeber_json() @> '[["gemeinde-anderswo"]]', 'Auftraggeber in der Sitemap');
+-- Seit 08.12.2026 nur Auftraggeber mit mindestens 3 Ausschreibungen in 12 Monaten (sonst dünne Seite, noindex).
+select pruefe(not public.sitemap_auftraggeber_json() @> '[["stadt-koeln"]]' and not public.sitemap_auftraggeber_json() @> '[["gemeinde-anderswo"]]', 'Auftraggeber mit weniger als 3 Ausschreibungen nicht in der Sitemap');
 select pruefe(public.demo_eintrag('bks:seo1')->>'auftraggeber_seite' = 'stadt-koeln', 'Ausschreibung nennt die Auftraggeber-Seite');
 reset role;
+insert into public.vergabekatalog(id,quelle,quelle_id,version,quell_datum,titel,link,auftraggeber,auftraggeber_id,status,frist,cpv,ort)
+values ('bks:seo5','bks','seo5','v1',now() - interval '30 days','Glasreinigung Rathaus','https://example.test/seo5','Stadt Köln','buyer-seo','vergeben',now() - interval '5 days','{90911300}','50667 Köln DEA23');
+select jarvis_intern.sitemaps_aktualisieren();
+set role anon;
+select pruefe(public.sitemap_auftraggeber_json() @> '[["stadt-koeln"]]' and not public.sitemap_auftraggeber_json() @> '[["gemeinde-anderswo"]]', 'Auftraggeber ab 3 Ausschreibungen in der Sitemap');
+reset role;
+delete from public.vergabekatalog where id = 'bks:seo5';
+select jarvis_intern.sitemaps_aktualisieren();
 -- Eindeutige Auftraggeber-Kennung aus Name und PLZ (gleiche Quell-ID, verschiedene Behörden: getrennt).
 select pruefe((select auftraggeber_id from public.vergabekatalog where id = 'bks:seo4') = 'bks:gemeinde-anderswo'
   and (select auftraggeber_id from public.vergabekatalog where id = 'bks:seo1') = 'bks:stadt-koeln', 'Auftraggeber-Kennung aus dem Namen statt aus der Quell-ID');

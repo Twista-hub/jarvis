@@ -9,7 +9,9 @@ import { LAND_PFADE } from "./gewerke-land.ts";
 import { alternativen } from "./gewerke-sprachen.ts";
 import { BUNDESLAENDER } from "./nuts.ts";
 import { PLAENE } from "./plaene.ts";
-import { FRAGEN } from "./fragen.ts";
+import { FRAGEN, standDatum } from "./fragen.ts";
+import type { StartZahlen } from "./rechtliches.ts";
+import { brotkrumen, ortKurz } from "./seo.ts";
 
 /** arten: sub-categories shown as chips; danach: what the app does once the contract is won (default DANACH). */
 type GewerkBasis = { slug: string; name: string; h1: string; cpv: string[]; intro: string; vorteile: string[]; fragen: [string, string][]; arten?: string[]; danach?: string[] };
@@ -200,7 +202,7 @@ ${g.berufe.length ? `<p>Diese Seite ist für ${escape(aufzaehlen(g.berufe))}, di
 ${s ? `<div class="gewerk-zahlen"><div><strong>${zahl(s.monat)}</strong><span>Ausschreibungen in den letzten 30 Tagen</span></div>${s.monat >= 8 ? `<div><strong>${zahl(Math.round(s.monat * 7 / 30))}</strong><span>neue pro Woche im Schnitt</span></div>` : ""}${s.offen ? `<div><strong>${zahl(s.offen)}</strong><span>davon noch offen</span></div>` : ""}</div>` : ""}
 ${g.arten?.length ? `<ul class="start-chips gewerk-arten" aria-label="Typische Leistungen">${g.arten.map((a) => `<li>${escape(a)}</li>`).join("")}</ul>` : ""}
 <div class="knopf-zeile"><a class="knopf" href="/registrieren">Kostenlos passende Aufträge finden</a><a class="knopf zweit" href="/demo">🎬 Demo ansehen</a></div>
-${s?.beispiele.length ? `<h2>Aktuelle Ausschreibungen${g.berufe.length ? ` für ${escape(aufzaehlen(g.berufe.slice(0, 2)))}` : ""} (Auswahl)</h2><ul class="kontakt-liste gewerk-beispiele">${s.beispiele.map((b) => `<li><div>${b.id ? `<a href="/ausschreibung/${encodeURIComponent(b.id)}"><strong>${escape(b.titel)}</strong></a>` : `<strong>${escape(b.titel)}</strong>`}<span class="klein">${escape([b.auftraggeber, b.ort].filter(Boolean).join(" · "))} ${b.frist ? ` · Frist ${datum(b.frist)}` : ""}</span></div></li>`).join("")}</ul><p class="klein">Quelle: amtliche Bekanntmachungen. In Crewtender bekommst du nur die Ausschreibungen, die zu deiner Firma und deinem Gebiet passen, mit Bewertung und Steckbrief.</p>` : ""}
+${s?.beispiele.length ? `<h2>Aktuelle Ausschreibungen${g.berufe.length ? ` für ${escape(aufzaehlen(g.berufe.slice(0, 2)))}` : ""} (Auswahl)</h2><ul class="kontakt-liste gewerk-beispiele">${s.beispiele.map((b) => `<li><div>${b.id ? `<a href="/ausschreibung/${encodeURIComponent(b.id)}"><strong>${escape(b.titel)}</strong></a>` : `<strong>${escape(b.titel)}</strong>`}<span class="klein">${escape([b.auftraggeber, b.ort && ortKurz(b.ort)].filter(Boolean).join(" · "))} ${b.frist ? ` · Frist ${datum(b.frist)}` : ""}</span></div></li>`).join("")}</ul><p class="klein">Quelle: amtliche Bekanntmachungen. In Crewtender bekommst du nur die Ausschreibungen, die zu deiner Firma und deinem Gebiet passen, mit Bewertung und Steckbrief.</p>` : ""}
 <h2>So hilft Crewtender ${escape(g.name === "Elektro" ? "Elektrobetrieben" : `im Bereich ${g.name}`)}</h2>
 <ul>${g.vorteile.map((v) => `<li>${escape(v)}</li>`).join("")}<li>Jeden Morgen die neuen Treffer mit Punkten von 1 bis 10 und einem Satz, warum sie passen</li></ul>
 <h2>Und wenn der Auftrag da ist</h2>
@@ -212,7 +214,8 @@ ${laenderChips(g.slug)}
 ${fragen.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join("")}
 <h2>Weitere Gewerke</h2>
 <nav class="ordner-chips gewerk-liste" aria-label="Weitere Gewerke">${GEWERKE.filter((x) => x.slug !== g.slug).map((x) => `<a href="/ausschreibungen/${x.slug}">${escape(x.name)}</a>`).join("")}</nav>
-<script type="application/ld+json">${jsonld}</script>`;
+<script type="application/ld+json">${jsonld}</script>
+${brotkrumen([["Ausschreibungen", "/ausschreibungen"], [g.name, `/ausschreibungen/${g.slug}`]])}`;
 }
 
 export function uebersichtGewerke(): string {
@@ -248,13 +251,16 @@ async function belegteLaender(env: GewerkEnv): Promise<Set<string> | null> {
     return new Set(z.map(([k, l]) => `${k}|${l}`));
   } catch { return null; }
 }
+/** IndexNow key (08.12.2026). Not a secret: anyone can read it at /<key>.txt; it only shows that we own the site. */
+export const INDEXNOW_SCHLUESSEL = "deff6fba366a662c21866baa8ed5e41d";
+
 // /sprache is the language switch in every footer (a redirect that sets a cookie): on 10.11.2026 GPTBot followed it
 // about 78,000 times in one day, close to the daily request allowance of the Worker. Crawlers stay out.
 export const ROBOTS = (adresse: string) => `User-agent: *\nAllow: /\nDisallow: /konto\nDisallow: /nachweis/\nDisallow: /portal/\nDisallow: /einladung\nDisallow: /auftrag/\nDisallow: /sprache\nSitemap: ${adresse}/sitemap-seiten.xml\nSitemap: ${adresse}/sitemap-ausschreibungen.xml\nSitemap: ${adresse}/sitemap-auftraggeber.xml\n`;
 
 // /llms.txt (11.11.2026): a short description for AI assistants that look for sources when someone asks them where to
 // find public tenders (format of llmstxt.org). Facts only; the prices come from the plan list.
-export const LLMS = (adresse: string) => `# Crewtender
+export const LLMS = (adresse: string, z: StartZahlen | null = null) => `# Crewtender
 
 > Crewtender helps service companies and trades find public tenders in Germany, calculate bids with real wage rates and plan the team that delivers the contract. The tender search is public and free, without an account.
 
@@ -267,8 +273,15 @@ Crewtender (crewtender.eu) is operated by WP Digital Ranger, Übach-Palenberg, G
 - Languages: German, English, French, Polish, Spanish, Italian.
 - Prices per month: ${PLAENE.map((p) => `${p.name} ${p.monat} €`).join(", ")}. Yearly payment costs ten months. New companies get 30 days of Pro for free, without a credit card.
 - Texts written by AI (ratings, fact sheets) are labelled and do not replace reading the tender documents.
-
+${z?.offen && z.stand ? `- Current numbers (as of ${standDatum(z.stand)}): ${z.offen.toLocaleString("en-US")} open public tenders from Germany in the catalogue${z.woche ? `, ${z.woche.toLocaleString("en-US")} of them published in the last 7 days` : ""}.
+` : ""}
 Kurz auf Deutsch: Crewtender zeigt öffentliche Ausschreibungen aus amtlichen Bekanntmachungen, sortiert nach Gewerk, Bundesland und Auftraggeber. Die Suche ist ohne Anmeldung kostenlos. Für Dienstleister und Handwerksbetriebe gibt es dazu Bewertung, Steckbrief, Kalkulation mit Tariflohn und Einsatzplanung.
+
+## Short answers
+
+- How do I find public tenders for my trade in Germany? Official notices are free: the federal publication service (oeffentlichevergabe.de), service.bund.de, TED for EU-wide tenders, and the procurement platforms of the federal states. Crewtender bundles these notices; the search by trade and place is free without an account, for example ${adresse}/ausschreibungen/gebaeudereinigung/nordrhein-westfalen. Details: ${adresse}/fragen/ausschreibungen-finden
+- What does Crewtender cost? The search is free without an account. Plans per month: ${PLAENE.map((p) => `${p.name} ${p.monat} €`).join(", ")} (net; no VAT is charged under the German small-business rule, § 19 UStG). Yearly payment costs ten months. 30 days of Pro for free, without a credit card. Details: ${adresse}/fragen/was-kostet-crewtender
+- Does taking part in a public tender cost money? No. Tender documents must be available free of charge, and submitting a bid on the procurement platform is normally free. Details: ${adresse}/fragen/kosten-teilnahme
 
 ## Find public tenders (no account needed)
 
@@ -313,11 +326,13 @@ ${FRAGEN.map((f) => `- [${f.frage}](${adresse}/fragen/${f.slug})`).join("\n")}
 
 type GewerkEnv = { SUPABASE_URL: string; SUPABASE_KEY: string; WARTEN?: (p: Promise<unknown>) => void };
 
-export async function gewerke(request: Request, env: GewerkEnv, adresse: string, antwort: (html: string) => Response): Promise<Response | null> {
+export async function gewerke(request: Request, env: GewerkEnv, adresse: string, antwort: (html: string) => Response, zahlen: () => Promise<StartZahlen | null> = async () => null): Promise<Response | null> {
   const url = new URL(request.url);
   if (request.method !== "GET") return null;
   if (url.pathname === "/robots.txt") return new Response(ROBOTS(adresse), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
-  if (url.pathname === "/llms.txt") return new Response(LLMS(adresse), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
+  if (url.pathname === "/llms.txt") return new Response(LLMS(adresse, await zahlen().catch(() => null)), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=21600" } });
+  // IndexNow (Bing, Yandex, Seznam, Naver): the key file proves that the submitted addresses are ours (alarm/indexnow.py).
+  if (url.pathname === `/${INDEXNOW_SCHLUESSEL}.txt`) return new Response(INDEXNOW_SCHLUESSEL, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
   // /sitemap-seiten.xml: same list under a new name – the Search Console kept "could not be read" for /sitemap.xml (08.11.2026).
   if (url.pathname === "/sitemap.xml" || url.pathname === "/sitemap-seiten.xml") {
     // 6 h at the edge when the database told which state pages have notices, 5 minutes for the full list without it.

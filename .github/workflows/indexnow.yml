@@ -1,0 +1,23 @@
+# IndexNow: new tender and authority pages to Bing (ChatGPT search, Copilot), Yandex, Seznam, Naver once a day.
+# Only reads our public sitemaps; no secrets, no database (alarm/indexnow.py).
+name: IndexNow
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: "leer = neue Seiten, alle = alle Adressen der Sitemaps, probe = nur anzeigen"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  melden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neue Seiten melden
+        env:
+          MODUS: ${{ inputs.modus }}
+        run: python3 alarm/indexnow.py "$MODUS"

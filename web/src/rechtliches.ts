@@ -169,7 +169,7 @@ ${dienstleisterTabelle()}
 const karte = (icon: string, titel: string, text: string) => `<div class="start-karte"><span class="start-icon" aria-hidden="true">${icon}</span><h3>${titel}</h3><p>${text}</p></div>`;
 
 /** Public landing page (German visitors): light blue hero with glass cards, stacked buttons on phones. */
-export type StartZahlen = { woche?: number; offen?: number; beispiel?: { id: string; titel: string; ort?: string; frist?: string } | null };
+export type StartZahlen = { woche?: number; offen?: number; stand?: string; beispiel?: { id: string; titel: string; ort?: string; frist?: string } | null };
 
 const DIA: [string, string, string][] = [
   ["Guten Morgen", "Neue Treffer, nächste Frist und laufende Angebote auf einen Blick.", "Startseite der App mit neuen Treffern und der nächsten Frist"],
@@ -194,7 +194,7 @@ const datumDe = (d: string) => new Date(d).toLocaleDateString("de-DE", { day: "2
 export function liveKasten(z: StartZahlen | null): string {
   if (!z?.woche) return "";
   const b = z.beispiel;
-  return `<section class="start-live" aria-label="Aktuelle Zahlen"><p><span class="start-live-punkt" aria-hidden="true"></span><strong>${zahlDe(z.woche)}</strong> neue öffentliche Ausschreibungen in Deutschland in den letzten 7 Tagen${z.offen ? ` · <strong>${zahlDe(z.offen)}</strong> mit offener Frist` : ""}</p>
+  return `<section class="start-live" aria-label="Aktuelle Zahlen"><p><span class="start-live-punkt" aria-hidden="true"></span><strong>${zahlDe(z.woche)}</strong> neue öffentliche Ausschreibungen in Deutschland in den letzten 7 Tagen${z.offen ? ` · <strong>${zahlDe(z.offen)}</strong> mit offener Frist` : ""}${z.stand ? ` <span class="klein">(Stand ${datumDe(z.stand)})</span>` : ""}</p>
 ${b?.id ? `<a class="start-live-beispiel" href="/ausschreibung/${encodeURIComponent(b.id)}"><span class="klein">Gerade neu</span><strong>${escape(b.titel)}</strong><span class="klein">${escape([b.ort, b.frist ? `Frist ${datumDe(b.frist)}` : ""].filter(Boolean).join(" · "))}</span></a>` : ""}</section>`;
 }
 

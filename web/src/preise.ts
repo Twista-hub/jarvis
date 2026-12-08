@@ -7,7 +7,7 @@ import { ABSENDER, senden, type Mail } from "./mail.ts";
 import { PLAENE, PLAN_HINWEISE, PREIS_HINWEISE, bestellHinweis, jahrespreis, planKarten, planName, planSeite, wechselHinweis } from "./plaene.ts";
 import { aboWechseln, bezahlSitzung, kraefteSetzen, MIT_KRAEFTEN, PAKET_ANZAHL, paketKaufen, portalSitzung, stripeLive, stripeSichtbar, type StripeEnv } from "./stripe.ts";
 import { escape, seite } from "./seite.ts";
-import { seoKopf } from "./seo.ts";
+import { appJsonld, seoKopf } from "./seo.ts";
 import { planStand } from "./plangrenzen.ts";
 
 export const PREISE_BESCHREIBUNG = "Crewtender Preise: Free 0 €, Basis 59 €, Pro 149 €, Business 399 € im Monat. Jährlich 2 Monate geschenkt, Bezahlung per Rechnung, monatlich kündbar.";
@@ -56,7 +56,7 @@ export async function preise(request: Request, env: KontoEnv & StripeEnv & { SMT
       r.headers.set("cache-control", "private, no-store");
       return r;
     }
-    const r = html(seite("Preise", preisSeiteInhalt()).replace("</title>", `</title>${seoKopf({ beschreibung: PREISE_BESCHREIBUNG, url: "https://crewtender.eu/preise" })}<link rel="canonical" href="https://crewtender.eu/preise">`));
+    const r = html(seite("Preise", preisSeiteInhalt()).replace("</title>", `</title>${seoKopf({ beschreibung: PREISE_BESCHREIBUNG, url: "https://crewtender.eu/preise", jsonld: { "@context": "https://schema.org", ...appJsonld(PLAENE) } })}<link rel="canonical" href="https://crewtender.eu/preise">`));
     r.headers.delete("x-robots-tag");
     r.headers.set("cache-control", "public, max-age=600");
     return r;

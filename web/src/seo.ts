@@ -43,16 +43,37 @@ export function ogErgaenzen(html: string): string {
   return m ? html.replace(m[0], `${m[0]}<meta property="og:description" content="${m[1]}">`) : html;
 }
 
-/** Structured data for the start page: who offers the app and what it is. */
-export const START_JSONLD = {
-  "@context": "https://schema.org",
-  "@graph": [
-    { "@type": "Organization", "@id": `${ADRESSE}/#org`, name: "Crewtender", url: `${ADRESSE}/`, logo: `${ADRESSE}/icon-v2-512.png`, email: "hello@crewtender.eu",
-      sameAs: ["https://www.instagram.com/crew_tender/", "https://bsky.app/profile/crewtender.eu", "https://mastodon.social/@crewtender", "https://www.facebook.com/profile.php?id=61596423171638"],
-      parentOrganization: { "@type": "Organization", name: "WP Digital Ranger" } },
-    { "@type": "WebApplication", name: "Crewtender", url: `${ADRESSE}/`, applicationCategory: "BusinessApplication", operatingSystem: "Web, Android, iOS (Browser)",
-      description: "Findet passende öffentliche Ausschreibungen, hilft beim Angebot und plant das Team.", publisher: { "@id": `${ADRESSE}/#org` } },
-  ],
-};
+const ORGANISATION = { "@type": "Organization", "@id": `${ADRESSE}/#org`, name: "Crewtender", url: `${ADRESSE}/`, logo: `${ADRESSE}/icon-v2-512.png`, email: "hello@crewtender.eu",
+  description: "Crewtender zeigt öffentliche Ausschreibungen aus amtlichen Bekanntmachungen und hilft Dienstleistern und Handwerksbetrieben beim Angebot.",
+  sameAs: ["https://www.instagram.com/crew_tender/", "https://bsky.app/profile/crewtender.eu", "https://mastodon.social/@crewtender", "https://www.facebook.com/profile.php?id=61596423171638", "https://play.google.com/store/apps/details?id=eu.crewtender.app"],
+  // Same address as the imprint (rechtliches.ts FIRMA).
+  parentOrganization: { "@type": "Organization", name: "WP Digital Ranger", address: { "@type": "PostalAddress", streetAddress: "Rochusstraße 19", postalCode: "52531", addressLocality: "Übach-Palenberg", addressRegion: "Nordrhein-Westfalen", addressCountry: "DE" } } };
+
+/** The app as a product with its monthly prices (from plaene.ts), for search engines and AI assistants. */
+export function appJsonld(plaene: readonly { name: string; monat: number }[]) {
+  return { "@type": "SoftwareApplication", "@id": `${ADRESSE}/#app`, name: "Crewtender", url: `${ADRESSE}/`, applicationCategory: "BusinessApplication", operatingSystem: "Web, Android",
+    installUrl: "https://play.google.com/store/apps/details?id=eu.crewtender.app", inLanguage: ["de", "en", "fr", "pl", "es", "it"],
+    description: "Findet passende öffentliche Ausschreibungen, bewertet sie für die eigene Firma, rechnet den Angebotspreis mit Tariflohn und plant das Team. Die Suche in den Ausschreibungen ist ohne Anmeldung kostenlos.",
+    offers: plaene.map((p) => ({ "@type": "Offer", name: p.name, price: p.monat.toFixed(2), priceCurrency: "EUR", url: `${ADRESSE}/preise`,
+      priceSpecification: { "@type": "UnitPriceSpecification", price: p.monat.toFixed(2), priceCurrency: "EUR", unitCode: "MON", unitText: "Monat" } })),
+    publisher: { "@id": `${ADRESSE}/#org` } };
+}
+
+/** Structured data for the start page: who offers the app and what it is (with prices when the plan list is given). */
+export function startJsonld(plaene: readonly { name: string; monat: number }[] = []) {
+  return { "@context": "https://schema.org", "@graph": [ORGANISATION, plaene.length ? appJsonld(plaene) : { ...appJsonld([]), offers: undefined }] };
+}
+export const START_JSONLD = startJsonld();
+
+/** Place of a notice without repeats: the export names it once per lot ("16278 Angermünde DE40I · 16278 Angermünde DE40I · …"). */
+export function ortKurz(ort: string): string {
+  return [...new Set(ort.split(/\s*·\s*/).map((t) => t.trim()).filter(Boolean))].join(" · ");
+}
+
+/** Breadcrumb trail as JSON-LD (Google shows it instead of the bare address): [name, path] from the top down. */
+export function brotkrumen(pfad: readonly [string, string][]): string {
+  const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: pfad.map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${ADRESSE}${p}` })) };
+  return `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`;
+}
 
 export const START_BESCHREIBUNG = "Crewtender findet jeden Morgen passende öffentliche Ausschreibungen, hilft beim Angebot und plant dein Team. Für Handwerk, Reinigung, Sicherheit, Personaldienstleister und viele weitere Branchen. 30 Tage Pro gratis testen.";

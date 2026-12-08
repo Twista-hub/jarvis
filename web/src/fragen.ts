@@ -29,8 +29,10 @@ const GII = "https://www.gesetze-im-internet.de";
 const SUCHE = `<a href="/demo/suche">öffentliche Suche von Crewtender</a>`;
 
 /** One sentence with the live numbers of our catalogue; empty when they are not available. */
+// With the date (08.12.2026): AI assistants quote a number only when they can say how current it is.
+export const standDatum = (d: string) => new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
 const katalogSatz = (z: StartZahlen | null) => z?.offen
-  ? `<p>Im Katalog von Crewtender stehen gerade <strong>${zahl(z.offen)} offene Ausschreibungen</strong> aus amtlichen Bekanntmachungen${z.woche ? `, ${zahl(z.woche)} davon sind in den letzten 7 Tagen erschienen` : ""}.</p>`
+  ? `<p>${z.stand ? `Stand ${standDatum(z.stand)}: ` : ""}Im Katalog von Crewtender stehen <strong>${zahl(z.offen)} offene Ausschreibungen</strong> aus amtlichen Bekanntmachungen${z.woche ? `, ${zahl(z.woche)} neue sind in den letzten 7 Tagen erschienen` : ""}.</p>`
   : "";
 
 export const FRAGEN: Frage[] = [
@@ -303,6 +305,32 @@ ${katalogSatz(k.zahlen)}
 <p>Crewtender liest die amtlichen Bekanntmachungen jede Stunde ein. Die ${SUCHE} ist ohne Konto kostenlos. Die Pläne kosten ${PLAENE.map((p) => `${p.name} ${p.monat} €`).join(", ")} im Monat; neue Firmen testen 30 Tage alle Pro-Funktionen ohne Kreditkarte. Anders als ein reiner Suchdienst rechnet Crewtender auch den Preis mit Tariflöhnen und plant nach dem Zuschlag Personal und Schichten.</p>
 <p><a href="/vergleich">Vergleich: Ausschreibungsdienst plus Dienstplan-Software oder Crewtender?</a> · <a href="/preise">Alle Preise</a></p>`,
     quellen: [["Bekanntmachungsservice des Bundes", "https://oeffentlichevergabe.de/"], ["service.bund.de", "https://www.service.bund.de/"], ["TED – Tenders Electronic Daily", "https://ted.europa.eu/de/"]],
+  },
+  {
+    // 08.12.2026: the direct question people put to an AI assistant about the product; prices come from the plan list.
+    slug: "was-kostet-crewtender",
+    frage: "Was kostet Crewtender?",
+    suchTitel: "Was kostet Crewtender? Preise und Pläne",
+    kurz: `Die Suche nach öffentlichen Ausschreibungen ist bei Crewtender ohne Konto kostenlos. Die Pläne kosten im Monat ${PLAENE.map((p) => `${p.name} ${p.monat} €`).join(", ")}. Bei jährlicher Zahlung kostet ein Jahr zehn Monatspreise. Neue Firmen testen 30 Tage alle Pro-Funktionen, ohne Kreditkarte; danach geht es mit Free weiter, wenn sie keinen Plan wählen.`,
+    inhalt: () => `<h2>Die Pläne im Überblick</h2>
+<div class="tabelle-scroll"><table><thead><tr><th scope="col">Plan</th><th scope="col">Im Monat</th><th scope="col">Im Jahr</th><th scope="col">Für wen</th><th scope="col">Enthalten (Auszug)</th></tr></thead><tbody>
+${PLAENE.map((p) => `<tr><td><strong>${escape(p.name)}</strong></td><td>${p.monat} €</td><td>${p.monat * 10} €</td><td>${escape(p.fuer)}</td><td>${escape(p.punkte.slice(0, 3).join(" · "))}</td></tr>`).join("\n")}
+</tbody></table></div>
+<p class="klein">Alle Preise netto. Als Kleinunternehmer nach § 19 UStG berechnet WP Digital Ranger derzeit keine Umsatzsteuer.</p>
+<h2>Was ohne Konto kostenlos ist</h2>
+<ul>
+<li>Die ${SUCHE} nach Gewerk und Ort, mit Auftraggeber, Ort, Frist und Link zur amtlichen Bekanntmachung.</li>
+<li>Die Seiten nach <a href="/ausschreibungen">Gewerk und Bundesland</a> und nach Auftraggeber.</li>
+<li>Der <a href="/stundensatz-rechner">Stundensatz-Rechner</a> und diese Fragen und Antworten.</li>
+</ul>
+<h2>Testphase, Zahlung und Kündigung</h2>
+<ul>
+<li><strong>30 Tage Pro gratis:</strong> ohne Kreditkarte, endet von selbst. Danach läuft das Konto mit Free weiter; nichts wird gelöscht.</li>
+<li><strong>Jährlich zahlen:</strong> 12 Monate zum Preis von 10.</li>
+<li><strong>Kündigung:</strong> Monatliche Pläne sind zum Monatsende kündbar, Jahrespläne laufen 12 Monate.</li>
+</ul>
+<p><a href="/preise">Alle Preise und Leistungen</a> · <a href="/fragen/ausschreibungsportale-und-kosten">Was kosten andere Ausschreibungsdienste?</a></p>`,
+    quellen: [["Preisseite von Crewtender", "https://crewtender.eu/preise"]],
   },
 ];
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { konto } from "../src/konto.ts";
+import { STIL_CSS, STIL_PFAD } from "../src/stil.ts";
 
 const firma = "11111111-1111-4111-8111-111111111111";
 const user = "22222222-2222-4222-8222-222222222222";
@@ -43,7 +44,8 @@ test("Konto-Übersicht zeigt die sechs großen Bereiche und feste Mobilnavigatio
   }
   assert.match(html, /class="konto-kacheln"/);
   assert.match(html, /class="konto-nav"/);
-  assert.match(html, /position: fixed/);
+  assert.ok(html.includes(`<link rel="stylesheet" href="${STIL_PFAD}">`), "Gestaltung als eigene Datei (08.12.2026)");
+  assert.match(STIL_CSS, /\.konto-nav \{ position: fixed;/);
 });
 
 test("Unterseiten bieten Zurück und behalten Einstellungen mit Handy-Nachrichten", async (t) => {
@@ -88,7 +90,7 @@ test("Status-Reiter trennen Vorgänge, Fristen berücksichtigen nur laufende Aus
   assert.match(archiv, /Archivierter Auftrag/);
   assert.doesNotMatch(archiv, /Neuer Auftrag/);
   const fristen = await seite("/konto/fristen");
-  assert.match(fristen, /frist-bald/);
+  assert.match(fristen, /class="frist-titel"/);
   assert.match(fristen, /Angebot läuft/);
   assert.doesNotMatch(fristen, /Schon abgegeben/);
 });
