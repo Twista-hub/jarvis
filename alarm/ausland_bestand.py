@@ -2,7 +2,8 @@
 /es/licitaciones/<oficio>).
 
 Poland: BZP national notices (bzp.py, e-Zamówienia API, open data act). Spain: Catalan calls for tenders (katalonien.py,
-Llicència oberta d'ús d'informació – Catalunya). Keeps only public notice facts in jarvis_intern.ausland_avis (90 days)
+Llicència oberta d'ús d'informació – Catalunya) and the rest of Spain from the PLACSP ATOM feeds (placsp.py, read
+incrementally, open tenders only). Keeps only public notice facts in jarvis_intern.ausland_avis (90 days)
 and refreshes the cached numbers of these trades (gewerk_cache "pl:…", "es:…").
 Usage: SUPABASE_DB_PASSWORD=... python3 alarm/ausland_bestand.py [days, default 2 = yesterday and today]
 """
@@ -12,6 +13,7 @@ from datetime import date, timedelta
 import anac
 import bzp
 import katalonien
+import placsp
 
 AUFBEWAHREN_TAGE = 90
 BZP_LINK = "https://ezamowienia.gov.pl/mp-client/search/list/"
@@ -78,6 +80,12 @@ def main(tage: int) -> None:
                     values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                     on conflict (land, id) do update set publication = excluded.publication, titel = excluded.titel, auftraggeber = excluded.auftraggeber,
                       region = excluded.region, cpv = excluded.cpv, frist = excluded.frist, link = excluded.link, abgerufen = now()""", zeilen)
+        con.commit()
+        try:  # Spain outside Catalonia: only the changes since the last run (every ATOM file is read once)
+            placsp.aktualisieren(con)
+        except Exception as e:  # noqa: BLE001 – one missing source must not stop the others
+            con.rollback()
+            print(f"PLACSP nicht erreichbar ({type(e).__name__})")
         geloescht = con.execute("delete from jarvis_intern.ausland_avis where publication < current_date - %s", (AUFBEWAHREN_TAGE,)).rowcount
         n = con.execute("""update jarvis_intern.gewerk_cache set daten = jarvis_intern.land_berechnen(left(schluessel, 2), praefixe), stand = now()
             where schluessel ~ '^(pl|es|it):'""").rowcount

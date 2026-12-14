@@ -1,5 +1,5 @@
-# Twice a day: Polish (BZP, UZP) and Catalan (Generalitat de Catalunya, open data) tender stock for the live numbers of
-# the public Polish and Spanish trade pages. Reads only public data; first run with "tage" = 31 fills the last month.
+# Twice a day: Polish (BZP, UZP), Catalan (Generalitat de Catalunya, open data), Spanish (PLACSP ATOM feeds, Ministerio de
+# Hacienda, only the changes since the last run) and Italian tender stock for the live numbers of the public trade pages. Reads only public data; first run with "tage" = 31 fills the last month.
 name: Auslands-Bestand
 on:
   schedule:
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q "psycopg[binary]"
-      - name: BZP und Katalonien lesen, Zahlen berechnen
+      - name: BZP, Katalonien, ANAC und PLACSP lesen, Zahlen berechnen
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           TAGE: ${{ inputs.tage || '2' }}

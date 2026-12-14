@@ -1,5 +1,22 @@
 # Spanien: Datenquelle PLACSP (Recherche 02.11.2026)
 
+> **Stand 14.12.2026: PLACSP eingebaut** (`alarm/placsp.py`). Das Ministerio de Hacienda hat am 14.12.2026 schriftlich
+> geantwortet: Die ATOM-Dateien der Sindicación sind „el mecanismo previsto para la reutilización automatizada de la
+> información“; automatische Abläufe sollen sie (und die Dokument-Links darin) nutzen statt der Detailseiten. Benjamin hat
+> daraufhin entschieden, die ATOM-Dateien zu lesen. Umsetzung:
+> - Feeds 643 (Profile auf PLACSP) und 1044 (aggregierte Regionalplattformen), je ab der neuesten Datei rückwärts bis zum
+>   Merkpunkt (`jarvis_intern.quellen_stand`), also jede Datei nur einmal; höchstens 40 Dateien je Feed und Lauf, 2 s Pause,
+>   User-Agent mit Kontaktadresse. Keine Detailseiten, keine Unterlagen (Pliegos).
+> - Gemessen 14.12.2026: eine Datei = 500 Änderungen ≈ 15 MB, ein Werktag ≈ 10 Dateien; 643 wird gegen 20 Uhr, 1044 gegen
+>   3 Uhr (Madrid) neu geschrieben. Je Datei rund 90 offene Ausschreibungen (Status PUB).
+> - Gespeichert (in `jarvis_intern.ausland_avis`, land `es`, id `placsp-…`/`placsp-ag-…`): nur Status PUB, Frist offen,
+>   Verfahren offen für den Markt (nicht 3, 6, 7, 11, 12), ohne Katalonien (NUTS ES51 bzw. PLZ 08/17/25/43; das liefert
+>   `katalonien.py` vollständiger). Geschlossene, aufgehobene und gelöschte Einträge werden entfernt, Zeilen 7 Tage nach
+>   Fristende gelöscht.
+> - Leser: `ausland_bestand.py` (06:47/18:47 UTC) und vor jedem Alarm `placsp.vorbereiten()`. Solange beide Feeds in den
+>   letzten 2 Tagen gelesen wurden, kommt Spanien im Alarm aus PLACSP + Katalonien und nicht mehr aus TED; sonst TED wie bisher.
+> - Quellenangabe: „Origen de los datos: Ministerio de Hacienda“ in Kurzbrief, Branchenseite /es/licitaciones und Impressum.
+
 > **Stand 02.11.2026 (Lese-Tests `spanien-test.yml`, `spanien-regionen-test.yml`):**
 > - `contrataciondelsectorpublico.gob.es/robots.txt` und `contrataciondelestado.es/robots.txt`: **`User-agent: * / Disallow: /`**.
 >   Die PLACSP-Feeds wären technisch erreichbar (643: 25 Einträge/Seite, 0,8 MB; 1044: 350 Einträge, 4,5 MB) und die

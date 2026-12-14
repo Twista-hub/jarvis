@@ -5,8 +5,8 @@ Catalunya: publicacions a la Plataforma de serveis de contractació pública"). 
 API: https://analisi.transparenciacatalunya.cat/resource/ybgg-dgi6.json (SoQL). robots.txt of the portal only blocks
 search/browse pages; contractaciopublica.cat allows robots (crawl-delay 1). Licence: see docs/spanien.md (checked before
 use). Licence: "Llicència oberta d'ús d'informació – Catalunya" (checked 02.11.2026): reuse, distribution and
-transformation allowed worldwide; cite the source with the date of the last update, no Generalitat logos. Spain's
-national platform PLACSP is not used: its robots.txt disallows everything.
+transformation allowed worldwide; cite the source with the date of the last update, no Generalitat logos. The rest of
+Spain comes from the PLACSP ATOM feeds (placsp.py), which skip Catalan notices.
 Usage (test): python3 alarm/katalonien.py YYYY-MM-DD
 """
 import json
