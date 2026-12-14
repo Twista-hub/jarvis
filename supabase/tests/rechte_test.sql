@@ -530,6 +530,10 @@ do $$ begin
   raise exception 'FEHLER: anon liest die Steckbrief-Tabelle direkt';
 exception when insufficient_privilege then null; end $$;
 do $$ begin
+  perform 1 from jarvis_intern.quellen_stand;
+  raise exception 'FEHLER: anon liest den Merkpunkt der Quellen';
+exception when insufficient_privilege then null; end $$;
+do $$ begin
   perform 1 from jarvis_katalog.bewertungen;
   raise exception 'FEHLER: anon liest Bewertungen';
 exception when insufficient_privilege then null; end $$;
