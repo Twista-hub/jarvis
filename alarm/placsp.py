@@ -8,7 +8,7 @@ Why we read them although robots.txt of the platform disallows everything: on 14
 our request in writing that the ATOM syndication files are "el mecanismo previsto para la reutilización automatizada de la
 información" and that automated processes should use them (and the document links in them) instead of the detail pages.
 So we read only the ATOM files, never detail pages or documents, once per run and only back to the last change already
-read (merkpunkt in jarvis_intern.quellen_stand), with a pause between files and a User-Agent naming us and a contact.
+read (last archived file in jarvis_intern.quellen_stand), with a pause between files and a User-Agent naming us and a contact.
 Licence (Aviso legal Hacienda): reuse incl. commercial use; cite "Origen de los datos: Ministerio de Hacienda" with the date
 of the last update, do not alter the content, no impression of official involvement.
 
@@ -152,24 +152,33 @@ def _holen(url: str, versuche: int = 3) -> bytes:
     return b""
 
 
-def kette(feed: str, bis: datetime, max_dateien: int = MAX_DATEIEN):
-    """Files of one feed from the newest back to the change `bis` (inclusive margin of one file)."""
-    url = FEEDS[feed]
+def kette(feed: str, bis_datei: str | None, bis: datetime, max_dateien: int = MAX_DATEIEN, ergebnis: dict | None = None):
+    """Files of one feed from the newest back to the last archived file already read (`bis_datei`).
+
+    The newest file (the feed URL) grows until it holds 500 changes and is then archived under a name with a time stamp;
+    archived files do not change. So the head is read every time and the chain only back to the archived file read last
+    time. Entry time stamps cannot be used for this: the aggregated platforms (1044) deliver changes days later with the
+    original time. Without a stored file (first run) the chain is read back to the time `bis`."""
+    url, erg = FEEDS[feed], ergebnis if ergebnis is not None else {}
     for n in range(max_dateien):
-        if not url.startswith("https://"):
+        if not url.startswith("https://") or (bis_datei and url == bis_datei):
             return
         if n:
             time.sleep(PAUSE)
         eintraege, weg, weiter, aeltester = datei_lesen(_holen(url), feed)
+        weiter = weiter.replace("http://", "https://", 1)
+        if n == 0:
+            erg["datei"] = weiter  # newest archived file: next time the chain stops there
+        erg["dateien"] = n + 1
         yield eintraege, weg
-        if aeltester is not None and aeltester <= bis:
+        if not bis_datei and aeltester is not None and aeltester <= bis:
             return
-        url = weiter.replace("http://", "https://", 1)
-    print(f"PLACSP {feed}: nach {max_dateien} Dateien abgebrochen (Lücke bis {bis:%d.%m. %H:%M})")
+        url = weiter
+    print(f"PLACSP {feed}: nach {max_dateien} Dateien abgebrochen (Lücke)")
 
 
-def auswerten(dateien, bis: datetime) -> tuple[dict[str, dict], set[str], datetime | None]:
-    """Newest state per tender: open ones to keep, ids to remove (closed, cancelled, deleted), newest change seen."""
+def auswerten(dateien) -> tuple[dict[str, dict], set[str], datetime | None]:
+    """Newest state per tender (files come newest first): open ones to keep, ids to remove (closed, cancelled, deleted)."""
     gesehen, behalten, entfernen, neuester = set(), {}, set(), None
     for eintraege, weg in dateien:
         for i in weg:
@@ -180,7 +189,7 @@ def auswerten(dateien, bis: datetime) -> tuple[dict[str, dict], set[str], dateti
             z = _zeit(a["geaendert"])
             if z and (neuester is None or z > neuester):
                 neuester = z
-            if a["id"] in gesehen or (z and z <= bis):
+            if a["id"] in gesehen:
                 continue
             gesehen.add(a["id"])
             if offen(a) and not katalanisch(a):
@@ -202,10 +211,11 @@ def aktualisieren(con) -> int:
     gespeichert = 0
     for feed in FEEDS:
         quelle = f"placsp-{feed}"
-        r = con.execute("select merkpunkt from jarvis_intern.quellen_stand where quelle = %s", (quelle,)).fetchone()
+        r = con.execute("select merkpunkt, datei from jarvis_intern.quellen_stand where quelle = %s", (quelle,)).fetchone()
         bis = r[0] if r and r[0] else datetime.now(timezone.utc) - timedelta(days=ERSTER_LAUF_TAGE)
         con.commit()  # no open transaction while the files are downloaded
-        behalten, entfernen, neuester = auswerten(kette(feed, bis), bis)
+        erg: dict = {}
+        behalten, entfernen, neuester = auswerten(kette(feed, r[1] if r else None, bis, ergebnis=erg))
         with con.cursor() as cur:
             if behalten:
                 cur.executemany("""insert into jarvis_intern.ausland_avis (land, id, publication, titel, auftraggeber, region, cpv, frist, link)
@@ -217,12 +227,14 @@ def aktualisieren(con) -> int:
                 cur.execute("delete from jarvis_intern.ausland_avis where land = 'es' and id = any(%s)", (sorted(entfernen - set(behalten)),))
             cur.execute("""delete from jarvis_intern.ausland_avis where land = 'es' and id like 'placsp-%%' and frist < now() - make_interval(days => %s)""",
                         (NACH_FRIST_TAGE,))
-            cur.execute("""insert into jarvis_intern.quellen_stand (quelle, merkpunkt, stand) values (%s, %s, now())
-                on conflict (quelle) do update set merkpunkt = greatest(jarvis_intern.quellen_stand.merkpunkt, excluded.merkpunkt), stand = now()""",
-                        (quelle, neuester or bis))
+            cur.execute("""insert into jarvis_intern.quellen_stand (quelle, merkpunkt, datei, stand) values (%s, %s, %s, now())
+                on conflict (quelle) do update set merkpunkt = greatest(jarvis_intern.quellen_stand.merkpunkt, excluded.merkpunkt),
+                  datei = coalesce(excluded.datei, jarvis_intern.quellen_stand.datei), stand = now()""",
+                        (quelle, neuester or bis, (erg.get("datei") or None) and erg["datei"][:500]))
         con.commit()
         gespeichert += len(behalten)
-        print(f"PLACSP {feed}: {len(behalten)} offene Ausschreibungen gespeichert, {len(entfernen)} geschlossen/entfernt, Stand {neuester or bis:%d.%m. %H:%M}")
+        print(f"PLACSP {feed}: {erg.get('dateien', 0)} Dateien, {len(behalten)} offene Ausschreibungen gespeichert, {len(entfernen)} geschlossen/entfernt, "
+              f"neueste Änderung {neuester or bis:%d.%m. %H:%M}")
     return gespeichert
 
 
@@ -299,7 +311,7 @@ if __name__ == "__main__":
         feed = "1044" if "1044" in pfad or "Agregadas" in pfad else "643"
         with open(pfad, "rb") as f:
             eintraege, weg, weiter, aeltester = datei_lesen(f.read(), feed)
-        b, e, n = auswerten([(eintraege, weg)], datetime(2000, 1, 1, tzinfo=timezone.utc))
+        b, e, n = auswerten([(eintraege, weg)])
         print(f"{pfad}: {len(eintraege)} Einträge, {len(weg)} gelöscht, offen {len(b)}, geschlossen/entfernt {len(e)}, ältester {aeltester}")
         for a in list(b.values())[:2]:
             print(" ", zeile(a))

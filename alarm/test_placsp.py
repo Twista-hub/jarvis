@@ -60,17 +60,34 @@ class PlacspTest(unittest.TestCase):
             eintrag("5", verfahren="3"), eintrag("6", frist="2020-01-01"), eintrag("7", link="http://unsicher.example/x"),
             geloescht='<at:deleted-entry ref="https://contrataciondelestado.es/sindicacion/licitacionesPerfilContratante/8" when="2026-12-13T10:00:00+01:00"/>'),
             "643")[:2]]
-        behalten, entfernen, neuester = placsp.auswerten(dateien, datetime(2026, 12, 1, tzinfo=timezone.utc))
+        behalten, entfernen, neuester = placsp.auswerten(dateien)
         self.assertEqual(sorted(behalten), ["placsp-1"])
         self.assertEqual(entfernen, {f"placsp-{i}" for i in range(2, 9)})
         self.assertEqual(neuester.date().isoformat(), "2026-12-13")
 
-    def test_neuester_stand_zaehlt_und_merkpunkt(self):
+    def test_neuester_stand_zaehlt(self):
         neu = placsp.datei_lesen(datei(eintrag("1", status="EV", geaendert="2026-12-13T20:00:00+01:00")), "643")[:2]
-        alt = placsp.datei_lesen(datei(eintrag("1", geaendert="2026-12-12T10:00:00+01:00"), eintrag("9", geaendert="2026-12-10T10:00:00+01:00")), "643")[:2]
-        behalten, entfernen, _ = placsp.auswerten([neu, alt], datetime(2026, 12, 11, tzinfo=timezone.utc))
-        self.assertEqual(behalten, {})
-        self.assertEqual(entfernen, {"placsp-1"})  # placsp-9 is older than the merkpunkt: already read
+        alt = placsp.datei_lesen(datei(eintrag("1", geaendert="2026-12-12T10:00:00+01:00"), eintrag("9", geaendert="2026-12-01T10:00:00+01:00")), "643")[:2]
+        behalten, entfernen, _ = placsp.auswerten([neu, alt])
+        self.assertEqual(sorted(behalten), ["placsp-9"])  # late changes with old time stamps count as well (1044)
+        self.assertEqual(entfernen, {"placsp-1"})
+
+    def test_kette_stoppt_an_gelesener_datei(self):
+        dateien = {placsp.FEEDS["643"]: datei(eintrag("1")).replace(b"x_20261212_200234", b"a_2"),
+                   "https://contrataciondelestado.es/sindicacion/sindicacion_643/a_2.atom": datei(eintrag("2")).replace(b"x_20261212_200234", b"a_1"),
+                   "https://contrataciondelestado.es/sindicacion/sindicacion_643/a_1.atom": datei(eintrag("3"))}
+        alt_holen, alt_pause = placsp._holen, placsp.PAUSE
+        placsp._holen, placsp.PAUSE = (lambda url: dateien[url]), 0
+        try:
+            erg: dict = {}
+            gelesen = list(placsp.kette("643", "https://contrataciondelestado.es/sindicacion/sindicacion_643/a_1.atom", datetime(2000, 1, 1, tzinfo=timezone.utc), ergebnis=erg))
+            self.assertEqual([e[0]["id"] for e, _ in gelesen], ["placsp-1", "placsp-2"])
+            self.assertEqual(erg, {"datei": "https://contrataciondelestado.es/sindicacion/sindicacion_643/a_2.atom", "dateien": 2})
+            erg = {}  # first run: back to the time limit (the head already reaches back far enough here)
+            gelesen = list(placsp.kette("643", None, datetime(2026, 12, 14, tzinfo=timezone.utc), ergebnis=erg))
+            self.assertEqual(erg["dateien"], 1)
+        finally:
+            placsp._holen, placsp.PAUSE = alt_holen, alt_pause
 
     def test_aggregierte_plattformen_eigene_ids(self):
         a = placsp.datei_lesen(datei(eintrag("5", nuts="ES618")), "1044")[0][0]
