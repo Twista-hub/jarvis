@@ -96,7 +96,7 @@ GitHub-Hintergrundjobs verwenden bevorzugt den Supabase-Transaktionspool (6543, 
   - `mail.yml`: Testmail/-Nachricht an eine Adresse (`test`)
   - `web.yml`: App neu ausrollen
   - `erkunden.yml`: Quellen prüfen (robots.txt, AGB), TED-Recherche, Zuschläge
-  - `dns.yml`, `mailtest.yml`: Mail-DNS und SMTP prüfen
+  - `dns.yml`: Mail-DNS prüfen
 - Ergebnisse stehen in den Logs der Actions.
 - **Secrets (nur Benjamin trägt ein):** CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ANTHROPIC_API_KEY, SMTP_PASSWORD,
   SUPABASE_DB_PASSWORD, ACTIONS_TOKEN (startet den Alarm aus der App). Der Supabase-Publishable-Key steht absichtlich

@@ -207,7 +207,7 @@ in Großbuchstaben, `valore_complessivo_stimato` als Text („5148.0“), `codic
 4. **CPV:** Wenn die PVL nur Bezeichnungen liefert: Zuordnung Bezeichnung → Code über die amtliche italienische
    CPV-Liste (einmal als Datei ablegen). Unbekannte Bezeichnungen als Text an die KI geben.
 5. **Sprache:** KI liest Italienisch; Oberfläche und Mails auf Italienisch (`sprache-it.txt`, `mail.T["it"]`,
-   Zeitzone Europe/Rome), siehe `docs/nachtplan.md` Punkte 2–4.
+   Zeitzone Europe/Rome) (Nachtplan 02./03.11., jetzt im privaten Archiv).
 6. **Quellenangabe** in jeder Mail und auf der Seite (siehe Abschnitt 2). Keine RUP-Namen übernehmen.
 
 ## 7. Offene Fragen
