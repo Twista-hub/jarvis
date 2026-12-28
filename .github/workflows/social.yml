@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "probe (nur Texte zeigen), woche (Zahlen fürs Wochenpaket), posten, meta-probe (Texte für Facebook/Instagram zeigen), meta-bild (Bild ablegen und öffentliche Adresse prüfen) oder meta (Facebook/Instagram-Post jetzt an Make geben)"
+        description: "probe (nur Texte zeigen), woche (Zahlen fürs Wochenpaket), top (Kandidaten für ein Reel), posten, meta-probe (Texte für Facebook/Instagram zeigen), meta-bild (Bild ablegen und öffentliche Adresse prüfen) oder meta (Facebook/Instagram-Post jetzt an Make geben)"
         default: "probe"
 permissions:
   contents: read

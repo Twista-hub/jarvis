@@ -17,6 +17,7 @@ CLI: python3 social.py probe   – show today's texts for every kind, post nothi
      python3 social.py meta-bild  – store today's picture and check its public address, post nothing
      python3 social.py meta    – hand today's Facebook/Instagram post to Make now (once per day)
      python3 social.py woche   – numbers of last week per trade and the best current tender as JSON (weekly FB/IG package)
+     python3 social.py top     – open tenders with a clear value as JSON (candidates for a reel)
      python3 social.py posten  – post the post of the current slot (once per day, slot and network; nothing outside a slot)
 """
 import json
@@ -289,6 +290,20 @@ def main() -> None:
             t = ausschreibung_waehlen(con)
             print("WOCHE " + json.dumps({"von": str(von), "bis": str(bis - timedelta(days=1)), "gesamt": gesamt, "gewerke": je,
                                           "ausschreibung": {**t, "frist": str(t["frist"]), "url": adresse("/demo/katalog/" + urllib.parse.quote(t["id"], safe=""), "instagram")} if t else None}, ensure_ascii=False))
+            return
+        if modus == "top":  # candidates for a "top contracts" reel: open tenders with a clear value (prints JSON, posts nothing)
+            zeilen = con.execute("""
+                select k.id, k.titel, k.ort, k.frist, k.auftraggeber, (k.roh->'tender'->'value'->>'amount')::numeric, k.roh->'tender'->'value'->>'currency', k.cpv
+                from public.vergabekatalog k
+                where k.quelle = 'bks' and k.status in ('offen', 'unbekannt') and k.frist > now() + interval '12 days'
+                  and k.quell_datum > now() - interval '21 days' and jsonb_array_length(coalesce(k.roh->'tender'->'lots', '[]'::jsonb)) <= 1
+                  and (k.roh->'tender'->'value'->>'amount') ~ '^[0-9.]+$' and (k.roh->'tender'->'value'->>'amount')::numeric between 100000 and 200000000
+                  and exists (select 1 from unnest(k.cpv) c where c like any(%s))
+                order by 6 desc limit 40""", ([p + "%" for _, ps in GEWERKE for p in ps],)).fetchall()
+            for kid, titel, ort, frist, wer, betrag, waehrung, cpv in zeilen:
+                gewerk = next((name for name, ps in GEWERKE if any(c.startswith(p) for p in ps for c in (cpv or []))), "")
+                print("TOP " + json.dumps({"id": kid, "titel": sauber(titel), "ort": ort_kurz({"ort": ort}), "frist": str(frist), "auftraggeber": sauber(wer or ""),
+                                            "betrag": float(betrag), "waehrung": waehrung, "gewerk": gewerk}, ensure_ascii=False))
             return
         if modus in ("meta", "meta-probe", "meta-bild"):
             import social_meta
